@@ -1,0 +1,107 @@
+services:
+  tails-server:
+    image: ghcr.io/bcgov/tails-server:latest
+    container_name: tails-server
+    ports:
+      - "6545:6543"
+    command: >
+      tails-server
+      --host 0.0.0.0
+      --port 6543
+      --storage-path /tmp/tails-files
+      --log-level INFO
+
+  issuer-agent:
+    image: ghcr.io/openwallet-foundation/acapy-agent:1.5.0
+    container_name: issuer-agent
+    ports:
+      - "9030:9030"
+      - "9031:9031"
+    depends_on:
+      - tails-server
+    volumes:
+      - ./genesis.txt:/home/aries/genesis.txt
+    command: >
+      start
+      --label issuer
+      --inbound-transport http 0.0.0.0 9030
+      --outbound-transport http
+      --endpoint http://host.docker.internal:9030
+      --admin 0.0.0.0 9031
+      --admin-insecure-mode
+      --genesis-file /home/aries/genesis.txt
+      --wallet-type askar
+      --wallet-name issuer_wallet
+      --wallet-key ${ISSUER_WALLET_KEY}
+      --auto-provision
+      --seed ${ISSUER_SEED}
+      --tails-server-base-url http://host.docker.internal:6545
+      --public-invites
+      --auto-accept-invites
+      --auto-accept-requests
+      --auto-ping-connection
+      --auto-respond-credential-request
+      --auto-verify-presentation
+      --notify-revocation
+      --webhook-url http://host.docker.internal:5000
+
+  holder-agent:
+    image: ghcr.io/openwallet-foundation/acapy-agent:1.5.0
+    container_name: holder-agent
+    ports:
+      - "9040:9040"
+      - "9041:9041"
+    depends_on:
+      - tails-server
+    volumes:
+      - ./genesis.txt:/home/aries/genesis.txt
+    command: >
+      start
+      --label holder
+      --inbound-transport http 0.0.0.0 9040
+      --outbound-transport http
+      --endpoint http://host.docker.internal:9040
+      --admin 0.0.0.0 9041
+      --admin-insecure-mode
+      --genesis-file /home/aries/genesis.txt
+      --wallet-type askar
+      --wallet-name holder_wallet
+      --wallet-key ${HOLDER_WALLET_KEY}
+      --auto-provision
+      --tails-server-base-url http://host.docker.internal:6545
+      --auto-accept-invites
+      --auto-accept-requests
+      --auto-ping-connection
+      --auto-respond-credential-offer
+      --auto-store-credential
+      --auto-respond-presentation-request
+      --monitor-revocation-notification
+      --webhook-url http://host.docker.internal:5001
+
+  verifier-agent:
+    image: ghcr.io/openwallet-foundation/acapy-agent:1.5.0
+    container_name: verifier-agent-new
+    ports:
+      - "9050:9050"
+      - "9051:9051"
+    volumes:
+      - ./genesis.txt:/home/aries/genesis.txt
+    command: >
+      start
+      --label verifier
+      --inbound-transport http 0.0.0.0 9050
+      --outbound-transport http
+      --endpoint http://host.docker.internal:9050
+      --admin 0.0.0.0 9051
+      --admin-insecure-mode
+      --genesis-file /home/aries/genesis.txt
+      --wallet-type askar
+      --wallet-name verifier_wallet
+      --wallet-key ${VERIFIER_WALLET_KEY}
+      --auto-provision
+      --auto-accept-invites
+      --auto-accept-requests
+      --auto-ping-connection
+      --auto-verify-presentation
+      --webhook-url http://host.docker.internal:5002
+

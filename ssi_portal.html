@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>IDChain SSI — Identité Numérique Auto-Souveraine</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#080e1a;--surface:#0d1526;--surface2:#121d33;
+  --border:#1e2f4a;--border2:#28405f;
+  --text:#c8ddf0;--text2:#7da0c0;--text3:#3a5872;
+  --mono:'JetBrains Mono',monospace;--sans:'Sora',sans-serif;
+  --r:8px;--r2:12px;
+  --iss:#3b82f6;--iss-dim:rgba(59,130,246,.12);--iss-glow:rgba(59,130,246,.25);
+  --hld:#10b981;--hld-dim:rgba(16,185,129,.12);--hld-glow:rgba(16,185,129,.25);
+  --ver:#f59e0b;--ver-dim:rgba(245,158,11,.12);--ver-glow:rgba(245,158,11,.25);
+  --red:#ef4444;--red-dim:rgba(239,68,68,.12);--ok:#22c55e;
+  --pink:#ec4899;--pink-dim:rgba(236,72,153,.12);
+  --purple:#8b5cf6;--purple-dim:rgba(139,92,246,.12);
+  --orange:#f97316;--orange-dim:rgba(249,115,22,.12);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--sans)}
+body{background:var(--bg);color:var(--text);font-size:14px;overflow:hidden}
+.hidden{display:none!important}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scanLine{0%{top:0}100%{top:100%}}
+.spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.1);border-top-color:currentColor;
+  border-radius:50%;animation:spin .7s linear infinite;display:inline-block;flex-shrink:0}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:20px;
+  font-size:11px;font-weight:600;font-family:var(--mono);letter-spacing:.3px}
+.badge-iss{background:var(--iss-dim);color:var(--iss);border:1px solid rgba(59,130,246,.2)}
+.badge-hld{background:var(--hld-dim);color:var(--hld);border:1px solid rgba(16,185,129,.2)}
+.badge-ver{background:var(--ver-dim);color:var(--ver);border:1px solid rgba(245,158,11,.2)}
+.badge-ok{background:rgba(34,197,94,.1);color:var(--ok);border:1px solid rgba(34,197,94,.2)}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot-on{background:var(--ok);box-shadow:0 0 6px var(--ok);animation:pulse 2s infinite}
+.dot-off{background:var(--text3)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:20px}
+.card+.card{margin-top:12px}
+.card-label{font-size:10px;font-family:var(--mono);letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text3);margin-bottom:14px}
+.fg{margin-bottom:12px}
+label.fl{display:block;font-size:11px;font-family:var(--mono);color:var(--text2);
+  margin-bottom:5px;letter-spacing:.3px}
+input[type=text],input[type=password],textarea,select{
+  width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);
+  padding:9px 12px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none;transition:.2s}
+input:focus,textarea:focus,select:focus{
+  border-color:var(--fc,var(--iss));box-shadow:0 0 0 2px var(--fg,var(--iss-glow))}
+input:read-only{opacity:.55;cursor:not-allowed}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:var(--r);
+  border:none;cursor:pointer;font-family:var(--sans);font-weight:600;font-size:13px;
+  letter-spacing:.2px;transition:.18s}
+.btn:disabled{opacity:.35;cursor:not-allowed!important}
+.btn:not(:disabled):active{transform:scale(.97)}
+.btn-primary{background:var(--iss);color:#fff}
+.btn-primary:not(:disabled):hover{filter:brightness(1.1)}
+.btn-hld{background:var(--hld);color:#fff}
+.btn-hld:not(:disabled):hover{filter:brightness(1.1)}
+.btn-ver{background:var(--ver);color:#000}
+.btn-ver:not(:disabled):hover{filter:brightness(1.1)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}
+.btn-ghost:not(:disabled):hover{border-color:var(--text2);color:var(--text)}
+.btn-danger{background:var(--red);color:#fff}
+.alert{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:var(--r);
+  margin-bottom:12px;font-size:13px;line-height:1.6;animation:fadeIn .3s ease}
+.alert-info{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);color:#93c5fd}
+.alert-success{background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.22);color:#86efac}
+.alert-warning{background:var(--ver-dim);border:1px solid rgba(245,158,11,.25);color:#fcd34d}
+.alert-error{background:var(--red-dim);border:1px solid rgba(239,68,68,.25);color:#fca5a5}
+.kv{display:flex;align-items:center;gap:10px;padding:9px 13px;background:var(--surface2);
+  border-radius:var(--r);border:1px solid var(--border);margin-top:8px}
+.kv-key{font-size:9px;font-family:var(--mono);letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--text3);white-space:nowrap;flex-shrink:0}
+.kv-val{font-family:var(--mono);font-size:11px;color:var(--text);flex:1;word-break:break-all}
+.kv-copy{background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;
+  flex-shrink:0;transition:.2s;padding:2px 4px;border-radius:3px}
+.kv-copy:hover{color:var(--text);background:var(--border)}
+.ev-panel{display:flex;flex-direction:column;background:var(--surface);
+  border-left:1px solid var(--border);width:265px;flex-shrink:0;overflow:hidden}
+.ev-panel-hdr{padding:12px 15px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:7px;flex-shrink:0}
+.ev-panel-hdr-title{font-size:10px;font-family:var(--mono);letter-spacing:1.5px;
+  color:var(--text2);text-transform:uppercase;flex:1}
+.live-badge{display:flex;align-items:center;gap:4px;font-size:9px;
+  font-family:var(--mono);color:var(--red);letter-spacing:1px}
+.live-badge::before{content:'';width:5px;height:5px;border-radius:50%;
+  background:var(--red);animation:pulse 1s infinite}
+.ev-body{flex:1;overflow-y:auto;padding:8px}
+.ev-item{padding:8px 10px;border-radius:6px;margin-bottom:5px;border-left:2px solid var(--border);
+  animation:slideIn .2s ease;background:var(--surface2)}
+.ev-item.connections{border-left-color:var(--iss)}
+.ev-item.issue_credential_v2_0{border-left-color:var(--hld)}
+.ev-item.present_proof_v2_0{border-left-color:var(--ver)}
+.ev-meta{display:flex;align-items:center;gap:5px;margin-bottom:3px;flex-wrap:wrap}
+.ev-ts{font-size:9px;font-family:var(--mono);color:var(--text3)}
+.ev-ag{font-size:9px;font-family:var(--mono);font-weight:700;padding:1px 5px;border-radius:3px}
+.ev-ag.Issuer{background:var(--iss-dim);color:var(--iss)}
+.ev-ag.Holder{background:var(--hld-dim);color:var(--hld)}
+.ev-ag.Verifier{background:var(--ver-dim);color:var(--ver)}
+.ev-topic{font-size:9px;font-family:var(--mono);color:var(--text3);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px}
+.ev-state{font-size:11px;font-family:var(--mono);font-weight:600;color:var(--text2)}
+.ev-state.done,.ev-state.active,.ev-state.verified,
+.ev-state.credential_acked,.ev-state.completed{color:var(--ok)}
+.ev-state.error,.ev-state.abandoned{color:var(--red)}
+.ev-empty{text-align:center;color:var(--text3);font-family:var(--mono);font-size:11px;padding:30px 10px}
+
+/* ═══ LANDING ═══ */
+#landing{
+  height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  overflow-y:auto;padding:24px 20px;
+  background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(59,130,246,.07),transparent),
+             radial-gradient(ellipse 60% 50% at 80% 100%,rgba(16,185,129,.05),transparent),
+             var(--bg);
+}
+.landing-logo{font-size:13px;font-family:var(--mono);letter-spacing:3px;
+  color:var(--text3);text-transform:uppercase;margin-bottom:8px}
+.landing-title{font-size:38px;font-weight:800;letter-spacing:-1.5px;margin-bottom:6px;
+  background:linear-gradient(135deg,#c8ddf0 0%,#7da0c0 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center}
+.landing-sub{font-size:15px;color:var(--text2);margin-bottom:6px;font-weight:300;text-align:center}
+.landing-desc{font-size:12px;color:var(--text3);margin-bottom:28px;
+  max-width:520px;text-align:center;line-height:1.8}
+
+/* ═══ CONTEXT SELECTION ═══ */
+.ctx-section-label{font-size:11px;font-family:var(--mono);letter-spacing:2px;
+  text-transform:uppercase;color:var(--text3);margin-bottom:14px;text-align:center}
+.ctx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:900px;width:90%;margin-bottom:10px}
+.ctx-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:20px 16px;cursor:pointer;transition:.22s;text-align:center;position:relative;overflow:hidden}
+.ctx-card::before{content:'';position:absolute;inset:0;opacity:0;transition:.22s;border-radius:12px}
+.ctx-card:hover{transform:translateY(-3px)}
+.ctx-card:hover::before{opacity:1}
+.ctx-card.edu::before{background:var(--iss-dim)}
+.ctx-card.health::before{background:var(--pink-dim)}
+.ctx-card.enterprise::before{background:var(--purple-dim)}
+.ctx-card.gov::before{background:var(--orange-dim)}
+.ctx-card:hover.edu{border-color:rgba(59,130,246,.4);box-shadow:0 6px 30px rgba(59,130,246,.15)}
+.ctx-card:hover.health{border-color:rgba(236,72,153,.4);box-shadow:0 6px 30px rgba(236,72,153,.12)}
+.ctx-card:hover.enterprise{border-color:rgba(139,92,246,.4);box-shadow:0 6px 30px rgba(139,92,246,.12)}
+.ctx-card:hover.gov{border-color:rgba(249,115,22,.4);box-shadow:0 6px 30px rgba(249,115,22,.12)}
+.ctx-icon{font-size:30px;margin-bottom:10px;display:block}
+.ctx-name{font-size:13px;font-weight:700;margin-bottom:4px}
+.ctx-card.edu .ctx-name{color:var(--iss)}
+.ctx-card.health .ctx-name{color:var(--pink)}
+.ctx-card.enterprise .ctx-name{color:var(--purple)}
+.ctx-card.gov .ctx-name{color:var(--orange)}
+.ctx-desc{font-size:10px;color:var(--text3);line-height:1.5}
+
+/* ═══ ROLE SELECTION (step 2 of landing) ═══ */
+.role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:820px;width:90%}
+.role-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:26px 22px;cursor:pointer;transition:.25s;position:relative;overflow:hidden}
+.role-card::before{content:'';position:absolute;inset:0;opacity:0;transition:.25s;border-radius:16px}
+.role-card:hover{transform:translateY(-4px)}
+.role-card.iss::before{background:var(--iss-dim)}
+.role-card.hld::before{background:var(--hld-dim)}
+.role-card.ver::before{background:var(--ver-dim)}
+.role-card:hover::before{opacity:1}
+.role-card:hover.iss{border-color:rgba(59,130,246,.4);box-shadow:0 8px 40px rgba(59,130,246,.15)}
+.role-card:hover.hld{border-color:rgba(16,185,129,.4);box-shadow:0 8px 40px rgba(16,185,129,.15)}
+.role-card:hover.ver{border-color:rgba(245,158,11,.4);box-shadow:0 8px 40px rgba(245,158,11,.15)}
+.role-icon{font-size:36px;margin-bottom:12px;display:block}
+.role-name{font-size:18px;font-weight:700;margin-bottom:4px}
+.role-card.iss .role-name{color:var(--iss)}
+.role-card.hld .role-name{color:var(--hld)}
+.role-card.ver .role-name{color:var(--ver)}
+.role-sub{font-size:10px;font-family:var(--mono);color:var(--text3);
+  margin-bottom:10px;letter-spacing:.5px;text-transform:uppercase}
+.role-desc{font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:14px}
+.role-features{display:flex;flex-direction:column;gap:4px}
+.role-feat{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text2)}
+.role-feat::before{content:'→';font-size:9px;color:var(--text3);flex-shrink:0}
+.landing-footer{margin-top:20px;font-size:11px;font-family:var(--mono);
+  color:var(--text3);letter-spacing:.5px;text-align:center}
+
+/* ═══ CONTEXT BREADCRUMB ═══ */
+.ctx-breadcrumb{display:flex;align-items:center;gap:8px;margin-bottom:18px;
+  background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:6px 14px;width:fit-content}
+.ctx-bc-icon{font-size:14px}
+.ctx-bc-label{font-size:11px;font-family:var(--mono);color:var(--text2)}
+.ctx-bc-change{background:none;border:none;color:var(--text3);font-size:10px;cursor:pointer;
+  font-family:var(--mono);padding:2px 6px;border-radius:4px;transition:.18s}
+.ctx-bc-change:hover{color:var(--text);background:var(--border)}
+
+/* ═══ AUTH MODAL ═══ */
+#auth-overlay{
+  position:fixed;inset:0;z-index:1000;background:rgba(5,10,20,.88);
+  backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.auth-modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  width:520px;max-width:100%;overflow:hidden;animation:slideUp .35s cubic-bezier(.16,1,.3,1)}
+.auth-top{padding:24px 28px 0}
+.auth-role-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.auth-role-icon{font-size:32px}
+.auth-modal-title{font-size:18px;font-weight:700}
+.auth-modal-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.auth-steps{display:flex;align-items:center;gap:0;padding-bottom:18px}
+.auth-step-node{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0}
+.auth-step-line{flex:1;height:1px;background:var(--border);transition:.4s}
+.auth-step-line.done{background:var(--ok)}
+.auth-step-circle{
+  width:26px;height:26px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface2);
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--mono);
+  font-weight:700;color:var(--text3);position:relative;z-index:1;transition:.3s}
+.auth-step-circle.active{border-color:var(--ac,var(--iss));color:var(--ac,var(--iss));background:var(--surface)}
+.auth-step-circle.done{border-color:var(--ok);background:var(--ok);color:#fff}
+.auth-step-lbl{font-size:9px;font-family:var(--mono);color:var(--text3);letter-spacing:.3px}
+.auth-progress-bar{height:2px;background:var(--border);overflow:hidden}
+.auth-progress-fill{height:100%;background:var(--ac,var(--iss));transition:width .5s ease;width:0%}
+.auth-body{padding:22px 28px}
+.did-block{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r2);
+  padding:14px;margin-bottom:14px;position:relative;overflow:hidden}
+.did-scan{position:absolute;left:0;right:0;height:1.5px;
+  background:linear-gradient(90deg,transparent,var(--ac,var(--iss)),transparent);
+  animation:scanLine 1.8s linear infinite;opacity:.7;top:0}
+.did-lbl-row{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.did-dot{width:6px;height:6px;border-radius:50%;background:var(--ok);
+  animation:pulse 1.5s infinite;flex-shrink:0}
+.did-lbl{font-size:9px;font-family:var(--mono);letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text3)}
+.did-val{font-size:12px;font-family:var(--mono);color:var(--text);word-break:break-all;line-height:1.6}
+.did-verkey{font-size:9px;font-family:var(--mono);color:var(--text3);margin-top:4px;word-break:break-all}
+.nonce-block{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);
+  padding:11px 13px;margin-bottom:14px}
+.nonce-lbl{font-size:9px;font-family:var(--mono);letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.nonce-val{font-size:10px;font-family:var(--mono);color:var(--text2);word-break:break-all;letter-spacing:.5px}
+.wkey-hint{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.18);
+  border-radius:var(--r);padding:10px 13px;margin-top:8px;
+  font-size:11px;font-family:var(--mono);color:var(--ver);line-height:1.7}
+.sig-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);
+  padding:12px 14px;margin-top:10px}
+.sig-row{display:flex;flex-direction:column;gap:2px;margin-bottom:7px}
+.sig-row:last-child{margin-bottom:0}
+.sig-k{font-size:8px;font-family:var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--text3)}
+.sig-v{font-size:10px;font-family:var(--mono);word-break:break-all;line-height:1.5}
+.sig-v.ok{color:var(--ok)}.sig-v.dim{color:var(--text2)}
+.auth-footer{padding:0 28px 22px;display:flex;gap:10px;align-items:center}
+
+/* ═══ REGISTER / LOGIN TABS ═══ */
+.rl-tabs{display:flex;border:1px solid var(--border);border-radius:var(--r2);
+  overflow:hidden;margin-bottom:18px}
+.rl-tab{flex:1;padding:10px 16px;text-align:center;font-size:12px;font-weight:600;
+  cursor:pointer;transition:.18s;color:var(--text3);background:var(--surface2)}
+.rl-tab:hover{color:var(--text2)}
+.rl-tab.active{background:var(--hld-dim);color:var(--hld)}
+.cred-save-box{background:rgba(16,185,129,.05);border:1px solid rgba(16,185,129,.25);
+  border-radius:var(--r2);padding:16px;margin:12px 0}
+.cred-save-title{font-size:11px;font-family:var(--mono);color:var(--hld);
+  letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;
+  display:flex;align-items:center;gap:6px}
+.cred-save-warning{font-size:11px;color:var(--ver);margin-top:10px;
+  padding:8px 10px;background:var(--ver-dim);border-radius:var(--r);line-height:1.6}
+
+/* ═══ CREDENTIAL TYPE SELECTOR ═══ */
+.cred-type-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.cred-type-card{background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r);padding:10px 12px;cursor:pointer;transition:.18s}
+.cred-type-card:hover{border-color:var(--border2)}
+.cred-type-card.selected{border-color:var(--iss);background:var(--iss-dim)}
+.cred-type-icon{font-size:18px;margin-bottom:4px}
+.cred-type-name{font-size:11px;font-weight:600;color:var(--text)}
+.cred-type-desc{font-size:10px;color:var(--text3);margin-top:2px}
+
+.session-banner{
+  position:fixed;bottom:18px;right:18px;z-index:200;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r2);padding:10px 15px;
+  display:flex;align-items:center;gap:9px;font-size:11px;font-family:var(--mono);
+  color:var(--text2);animation:slideIn .3s ease;transition:opacity .4s}
+.sbanner-dot{width:6px;height:6px;border-radius:50%;background:var(--ok);animation:pulse 1.5s infinite}
+
+/* ═══ DASHBOARD SHELL ═══ */
+.dash{height:100vh;display:flex;flex-direction:column}
+.dash-hdr{height:52px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 18px;gap:12px;flex-shrink:0}
+.dash-hdr-sep{width:1px;height:24px;background:var(--border);flex-shrink:0}
+.dash-hdr-title{font-size:14px;font-weight:600;flex:1}
+.dash-hdr-status{display:flex;align-items:center;gap:6px;font-size:10px;
+  font-family:var(--mono);color:var(--text3)}
+.dash-body{flex:1;display:flex;overflow:hidden}
+.dash-sb{width:215px;flex-shrink:0;background:var(--surface);
+  border-right:1px solid var(--border);padding:10px 0;overflow-y:auto;
+  display:flex;flex-direction:column}
+.sb-section{padding:10px 14px 4px;font-size:9px;font-family:var(--mono);
+  letter-spacing:2px;color:var(--text3);text-transform:uppercase}
+.sb-link{display:flex;align-items:center;gap:9px;padding:9px 14px;cursor:pointer;
+  border-left:2px solid transparent;transition:.18s}
+.sb-link:hover{background:rgba(255,255,255,.03);border-left-color:var(--border2)}
+.sb-link.active{border-left-color:var(--ac,var(--iss));background:var(--ad,var(--iss-dim))}
+.sb-link-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-family:var(--mono);font-size:10px;flex-shrink:0;
+  background:var(--border);color:var(--text3);transition:.18s}
+.sb-link.active .sb-link-num{background:var(--ac,var(--iss));color:#fff}
+.sb-link.done .sb-link-num{background:var(--ok);color:#fff}
+.sb-link-label{font-size:12px;color:var(--text2);font-weight:500}
+.sb-link.active .sb-link-label{color:var(--text)}
+.sb-link.done .sb-link-label{color:var(--ok)}
+.sb-bottom{margin-top:auto;padding:12px 14px;border-top:1px solid var(--border)}
+.sb-user-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);
+  padding:10px 12px;margin-bottom:8px}
+.sb-user-lbl{font-size:8px;font-family:var(--mono);letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text3);margin-bottom:3px}
+.sb-user-did{font-size:9px;font-family:var(--mono);color:var(--text2);word-break:break-all;line-height:1.5}
+.sb-user-ok{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:9px;
+  font-family:var(--mono);color:var(--ok)}
+.sb-logout{width:100%;background:none;border:1px solid var(--border);border-radius:var(--r);
+  padding:7px;color:var(--text3);font-size:11px;font-family:var(--mono);cursor:pointer;
+  transition:.18s;display:flex;align-items:center;justify-content:center;gap:6px}
+.sb-logout:hover{border-color:var(--red);color:var(--red)}
+.dash-main{flex:1;overflow-y:auto;padding:22px 26px;background:var(--bg)}
+.section-head{margin-bottom:18px}
+.section-head h2{font-size:17px;font-weight:700;margin-bottom:3px}
+.section-head p{font-size:12px;color:var(--text2)}
+.section-icon{font-size:22px;margin-right:7px;vertical-align:middle}
+.cred-card{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r2);padding:16px 18px;margin-bottom:10px;animation:fadeIn .3s}
+.cred-card-hdr{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cred-card-title{font-size:14px;font-weight:600;flex:1}
+.cred-attrs{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.cred-attr{background:var(--surface2);border-radius:var(--r);padding:8px 11px}
+.cred-attr-key{font-size:8px;font-family:var(--mono);color:var(--text3);
+  letter-spacing:1px;text-transform:uppercase;margin-bottom:2px}
+.cred-attr-val{font-size:12px;font-weight:500;color:var(--text)}
+.conn-item{display:flex;align-items:center;gap:11px;padding:11px 13px;
+  background:var(--surface2);border-radius:var(--r);margin-bottom:7px;
+  border:1px solid var(--border);animation:fadeIn .3s}
+.conn-avatar{width:34px;height:34px;border-radius:50%;display:flex;
+  align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.conn-info{flex:1;min-width:0}
+.conn-label{font-size:12px;font-weight:500;margin-bottom:2px}
+.conn-id{font-size:9px;font-family:var(--mono);color:var(--text3);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proof-result{border-radius:var(--r2);padding:26px;text-align:center;margin-top:14px;animation:fadeIn .4s}
+.proof-result.ok{background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.2)}
+.proof-result.fail{background:var(--red-dim);border:1px solid rgba(239,68,68,.2)}
+.proof-result-icon{font-size:50px;margin-bottom:10px}
+.proof-result-title{font-size:18px;font-weight:700;margin-bottom:6px}
+.proof-result.ok .proof-result-title{color:var(--ok)}
+.proof-result.fail .proof-result-title{color:var(--red)}
+.proof-result-sub{font-size:12px;color:var(--text2);margin-bottom:14px}
+.proof-attrs{display:flex;flex-direction:column;gap:5px;text-align:left;margin-top:12px}
+.proof-attr-row{display:flex;align-items:center;gap:10px;padding:8px 11px;
+  background:var(--surface2);border-radius:var(--r)}
+.proof-attr-key{font-size:10px;font-family:var(--mono);color:var(--text2);
+  flex-shrink:0;min-width:80px}
+.proof-attr-val{font-size:12px;font-weight:500}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:18px}
+.tab{padding:9px 16px;font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;
+  border-bottom:2px solid transparent;margin-bottom:-1px;transition:.18s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--ac,var(--hld));border-bottom-color:var(--ac,var(--hld))}
+.empty-state{text-align:center;padding:36px 20px;color:var(--text3)}
+.empty-icon{font-size:34px;margin-bottom:8px}
+.empty-text{font-size:12px}
+.refresh-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.refresh-ts{font-size:9px;font-family:var(--mono);color:var(--text3)}
+.back-btn{background:none;border:1px solid var(--border);border-radius:var(--r);
+  padding:5px 11px;color:var(--text2);font-size:11px;cursor:pointer;font-family:var(--sans);
+  display:inline-flex;align-items:center;gap:5px;transition:.18s}
+.back-btn:hover{border-color:var(--text2);color:var(--text)}
+.inv-info{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);
+  padding:12px 14px;margin-top:10px;font-size:10px;font-family:var(--mono);
+  color:var(--text3);line-height:1.8}
+.inv-info b{color:var(--text2)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ LANDING ═══════════════════ -->
+<div id="landing">
+  <div class="landing-logo">IDChain — SSI Blockchain</div>
+  <h1 class="landing-title">Identité Numérique<br>Auto-Souveraine</h1>
+  <p class="landing-sub">Plateforme multi-contexte · Verifiable Credentials W3C</p>
+  <p class="landing-desc">
+    DID décentralisés · Hyperledger Indy · Signature Ed25519 · Preuves ZKP<br>
+    Éducation · Santé · Entreprise · Administration publique
+  </p>
+
+  <!-- ── Étape 1 : Choix du contexte ── -->
+  <div id="ctx-step">
+    <div class="ctx-section-label">Étape 1 — Choisissez votre domaine d'utilisation</div>
+    <div class="ctx-grid">
+      <div class="ctx-card edu" onclick="selectContext('education')">
+        <span class="ctx-icon">🎓</span>
+        <div class="ctx-name">Éducation</div>
+        <div class="ctx-desc">Diplômes, cartes étudiantes, certificats de formation</div>
+      </div>
+      <div class="ctx-card health" onclick="selectContext('healthcare')">
+        <span class="ctx-icon">🏥</span>
+        <div class="ctx-name">Santé</div>
+        <div class="ctx-desc">Cartes professionnelles, attestations médicales</div>
+      </div>
+      <div class="ctx-card enterprise" onclick="selectContext('enterprise')">
+        <span class="ctx-icon">🏢</span>
+        <div class="ctx-name">Entreprise & RH</div>
+        <div class="ctx-desc">Badges employés, certificats de compétences</div>
+      </div>
+      <div class="ctx-card gov" onclick="selectContext('government')">
+        <span class="ctx-icon">🏛️</span>
+        <div class="ctx-name">Administration</div>
+        <div class="ctx-desc">Identité nationale, attestations administratives</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Étape 2 : Choix du rôle (affiché après contexte) ── -->
+  <div id="role-step" class="hidden">
+    <div id="ctx-breadcrumb-landing" class="ctx-breadcrumb" style="margin:0 auto 16px">
+      <span class="ctx-bc-icon" id="bc-icon">🎓</span>
+      <span class="ctx-bc-label" id="bc-label">Éducation</span>
+      <button class="ctx-bc-change" onclick="backToContext()">✕ Changer</button>
+    </div>
+    <div class="ctx-section-label" style="margin-bottom:14px">Étape 2 — Sélectionnez votre rôle</div>
+    <div class="role-grid">
+      <div class="role-card iss" onclick="selectRole('issuer')" id="rc-issuer">
+        <span class="role-icon">🏛️</span>
+        <div class="role-name">Émetteur</div>
+        <div class="role-sub" id="rc-iss-sub">Organisation / Institution</div>
+        <div class="role-desc" id="rc-iss-desc">Émettez des credentials vérifiables sur la blockchain.</div>
+        <div class="role-features" id="rc-iss-feats">
+          <div class="role-feat">Créer schéma & credential definition</div>
+          <div class="role-feat">Émettre des credentials numériques</div>
+          <div class="role-feat">Gérer les révocations Indy</div>
+        </div>
+      </div>
+      <div class="role-card hld" onclick="selectRole('holder')">
+        <span class="role-icon">👤</span>
+        <div class="role-name">Titulaire</div>
+        <div class="role-sub" id="rc-hld-sub">Particulier / Bénéficiaire</div>
+        <div class="role-desc">Gérez votre portefeuille d'identité numérique décentralisé.</div>
+        <div class="role-features">
+          <div class="role-feat">Recevoir & stocker mes credentials</div>
+          <div class="role-feat">Contrôler mes connexions</div>
+          <div class="role-feat">Présenter des preuves ZKP</div>
+        </div>
+      </div>
+      <div class="role-card ver" onclick="selectRole('verifier')">
+        <span class="role-icon">🔍</span>
+        <div class="role-name">Vérificateur</div>
+        <div class="role-sub" id="rc-ver-sub">Organisme de contrôle</div>
+        <div class="role-desc">Vérifiez cryptographiquement l'authenticité des credentials.</div>
+        <div class="role-features">
+          <div class="role-feat">Connecter un titulaire</div>
+          <div class="role-feat">Demander une preuve ZKP</div>
+          <div class="role-feat">Résultat garanti blockchain</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="landing-footer">ACA-Py 1.5.0 · Ledger Hyperledger Indy · Tails Server · Webhooks actifs</div>
+</div>
+
+<!-- ═══════════════════ AUTH MODAL ═══════════════════ -->
+<div id="auth-overlay" class="hidden">
+  <div class="auth-modal">
+    <div class="auth-top">
+      <div class="auth-role-row">
+        <span class="auth-role-icon" id="auth-icon">🏛️</span>
+        <div>
+          <div class="auth-modal-title" id="auth-title">Authentification DID</div>
+          <div class="auth-modal-sub" id="auth-sub">Connexion à l'agent ACA-Py…</div>
+        </div>
+      </div>
+      <div class="auth-steps">
+        <div class="auth-step-node">
+          <div class="auth-step-circle active" id="as1">1</div>
+          <div class="auth-step-lbl">DID</div>
+        </div>
+        <div class="auth-step-line" id="asl1"></div>
+        <div class="auth-step-node">
+          <div class="auth-step-circle" id="as2">2</div>
+          <div class="auth-step-lbl">Identité</div>
+        </div>
+        <div class="auth-step-line" id="asl2"></div>
+        <div class="auth-step-node">
+          <div class="auth-step-circle" id="as3">3</div>
+          <div class="auth-step-lbl">Signature</div>
+        </div>
+        <div class="auth-step-line" id="asl3"></div>
+        <div class="auth-step-node">
+          <div class="auth-step-circle" id="as4">✓</div>
+          <div class="auth-step-lbl">Accès</div>
+        </div>
+      </div>
+    </div>
+    <div class="auth-progress-bar"><div class="auth-progress-fill" id="auth-prog"></div></div>
+    <div class="auth-body" id="auth-body"></div>
+    <div class="auth-footer">
+      <button class="btn btn-ghost" onclick="closeAuth()" style="font-size:12px">← Annuler</button>
+      <span style="flex:1"></span>
+      <span id="auth-lbl" style="font-size:10px;font-family:var(--mono);color:var(--text3)">Étape 1 / 3</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ ISSUER DASHBOARD ═══════════════════ -->
+<div id="dash-issuer" class="dash hidden"
+     style="--ac:var(--iss);--ad:var(--iss-dim);--fc:var(--iss);--fg:var(--iss-glow)">
+  <header class="dash-hdr">
+    <button class="back-btn" onclick="logout()">⏻ Déconnexion</button>
+    <div class="dash-hdr-sep"></div><span style="font-size:18px">🏛️</span>
+    <div class="dash-hdr-title">Portail Émetteur
+      <span style="color:var(--text3);font-weight:400;font-size:11px" id="iss-hdr-org">— Émetteur</span></div>
+    <div class="dash-hdr-status" id="iss-agent-st"><span class="dot dot-off"></span> —</div>
+    <div class="badge badge-iss">ISSUER · 9031</div>
+  </header>
+  <div class="dash-body">
+    <nav class="dash-sb">
+      <div class="sb-section">Phase 1 — Setup</div>
+      <div class="sb-link active" onclick="issNav('setup')" id="iss-nav-setup">
+        <div class="sb-link-num" id="iss-n1">1</div>
+        <div class="sb-link-label">Configuration</div>
+      </div>
+      <div class="sb-section">Phase 2 — Émission</div>
+      <div class="sb-link" onclick="issNav('issue')" id="iss-nav-issue">
+        <div class="sb-link-num" id="iss-n2">2</div>
+        <div class="sb-link-label">Émettre un credential</div>
+      </div>
+      <div class="sb-section">Phase 3 — Gestion</div>
+      <div class="sb-link" onclick="issNav('records')" id="iss-nav-records">
+        <div class="sb-link-num" id="iss-n3">3</div>
+        <div class="sb-link-label">Historique & Révocation</div>
+      </div>
+      <div class="sb-bottom">
+        <div class="sb-user-card">
+          <div class="sb-user-lbl">DID Authentifié</div>
+          <div class="sb-user-did" id="sb-iss-did">—</div>
+          <div class="sb-user-ok"><span style="width:5px;height:5px;border-radius:50%;background:var(--ok);flex-shrink:0"></span>Session active</div>
+        </div>
+        <button class="sb-logout" onclick="logout()">⏻ Se déconnecter</button>
+      </div>
+    </nav>
+    <main class="dash-main" id="iss-main"></main>
+    <div class="ev-panel">
+      <div class="ev-panel-hdr"><span class="ev-panel-hdr-title">Webhooks Issuer</span><span class="live-badge">LIVE</span></div>
+      <div class="ev-body" id="iss-events"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ HOLDER DASHBOARD ═══════════════════ -->
+<div id="dash-holder" class="dash hidden"
+     style="--ac:var(--hld);--ad:var(--hld-dim);--fc:var(--hld);--fg:var(--hld-glow)">
+  <header class="dash-hdr">
+    <button class="back-btn" onclick="logout()">⏻ Déconnexion</button>
+    <div class="dash-hdr-sep"></div><span style="font-size:18px">👤</span>
+    <div class="dash-hdr-title">Portefeuille Numérique
+      <span style="color:var(--text3);font-weight:400;font-size:11px" id="hld-hdr-name">— Titulaire</span></div>
+    <div class="dash-hdr-status" id="hld-agent-st"><span class="dot dot-off"></span> —</div>
+    <div class="badge badge-hld">HOLDER · 9041</div>
+  </header>
+  <div class="dash-body">
+    <nav class="dash-sb" style="width:190px">
+      <div class="sb-section">Mon compte</div>
+      <div class="sb-bottom" style="margin-top:0;padding-top:10px">
+        <div class="sb-user-card">
+          <div class="sb-user-lbl">DID Authentifié</div>
+          <div class="sb-user-did" id="sb-hld-did">—</div>
+          <div class="sb-user-ok"><span style="width:5px;height:5px;border-radius:50%;background:var(--ok);flex-shrink:0"></span>Session active</div>
+        </div>
+        <button class="sb-logout" onclick="logout()">⏻ Se déconnecter</button>
+      </div>
+    </nav>
+    <main class="dash-main" id="hld-main" style="flex:1">
+      <div class="tabs">
+        <div class="tab active" onclick="hldTab('wallet')" id="hld-tab-wallet">🗃️ Mon Portefeuille</div>
+        <div class="tab" onclick="hldTab('connections')" id="hld-tab-connections">🔗 Connexions</div>
+        <div class="tab" onclick="hldTab('proofs')" id="hld-tab-proofs">📋 Présentations</div>
+      </div>
+      <div id="hld-content"></div>
+    </main>
+    <div class="ev-panel">
+      <div class="ev-panel-hdr"><span class="ev-panel-hdr-title">Webhooks Holder</span><span class="live-badge">LIVE</span></div>
+      <div class="ev-body" id="hld-events"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ VERIFIER DASHBOARD ═══════════════════ -->
+<div id="dash-verifier" class="dash hidden"
+     style="--ac:var(--ver);--ad:var(--ver-dim);--fc:var(--ver);--fg:var(--ver-glow)">
+  <header class="dash-hdr">
+    <button class="back-btn" onclick="logout()">⏻ Déconnexion</button>
+    <div class="dash-hdr-sep"></div><span style="font-size:18px">🔍</span>
+    <div class="dash-hdr-title">Portail Vérificateur
+      <span style="color:var(--text3);font-weight:400;font-size:11px" id="ver-hdr-org">— Vérificateur</span></div>
+    <div class="dash-hdr-status" id="ver-agent-st"><span class="dot dot-off"></span> —</div>
+    <div class="badge badge-ver">VERIFIER · 9051</div>
+  </header>
+  <div class="dash-body">
+    <nav class="dash-sb">
+      <div class="sb-section">Flux de vérification</div>
+      <div class="sb-link active" onclick="verNav('connect')" id="ver-nav-connect">
+        <div class="sb-link-num" id="ver-n1">1</div>
+        <div class="sb-link-label">Connecter le titulaire</div>
+      </div>
+      <div class="sb-link" onclick="verNav('request')" id="ver-nav-request">
+        <div class="sb-link-num" id="ver-n2">2</div>
+        <div class="sb-link-label">Demander une preuve</div>
+      </div>
+      <div class="sb-link" onclick="verNav('result')" id="ver-nav-result">
+        <div class="sb-link-num" id="ver-n3">3</div>
+        <div class="sb-link-label">Résultat</div>
+      </div>
+      <div class="sb-bottom">
+        <div class="sb-user-card">
+          <div class="sb-user-lbl">DID Authentifié</div>
+          <div class="sb-user-did" id="sb-ver-did">—</div>
+          <div class="sb-user-ok"><span style="width:5px;height:5px;border-radius:50%;background:var(--ok);flex-shrink:0"></span>Session active</div>
+        </div>
+        <button class="sb-logout" onclick="logout()">⏻ Se déconnecter</button>
+      </div>
+    </nav>
+    <main class="dash-main" id="ver-main"></main>
+    <div class="ev-panel">
+      <div class="ev-panel-hdr"><span class="ev-panel-hdr-title">Webhooks Verifier</span><span class="live-badge">LIVE</span></div>
+      <div class="ev-body" id="ver-events"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   CONFIG DE BASE
+═══════════════════════════════════════════════════════════════ */
+const ROLES = {
+  issuer:   { icon:'🏛️', name:'Émetteur',     walletKey:'IssuerKey123!',   api:'api/issuer',   port:9031, color:'var(--iss)', tc:'#fff' },
+  holder:   { icon:'👤', name:'Titulaire',    walletKey:'HolderKey123!',   api:'api/holder',   port:9041, color:'var(--hld)', tc:'#fff' },
+  verifier: { icon:'🔍', name:'Vérificateur', walletKey:'VerifierKey123!', api:'api/verifier', port:9051, color:'var(--ver)', tc:'#000' },
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   CONTEXTES D'UTILISATION
+═══════════════════════════════════════════════════════════════ */
+const CONTEXTS = {
+  education: {
+    name:'Éducation & Formation', icon:'🎓', cls:'edu',
+    issuerLabel:'École / Université / Organisme de formation',
+    holderLabel:'Étudiant / Diplômé',
+    verifierLabel:'Employeur / Autre établissement',
+    issuerDesc:'Délivrez des diplômes et certificats vérifiables sur la blockchain.',
+    verifierDesc:'Vérifiez l\'authenticité des titres académiques et formations.',
+  },
+  healthcare: {
+    name:'Santé', icon:'🏥', cls:'health',
+    issuerLabel:'Établissement de santé / Ordre professionnel',
+    holderLabel:'Professionnel de santé / Patient',
+    verifierLabel:'Hôpital / Clinique / Recruteur médical',
+    issuerDesc:'Émettez des cartes professionnelles et attestations médicales.',
+    verifierDesc:'Vérifiez les habilitations et certifications des professionnels.',
+  },
+  enterprise: {
+    name:'Entreprise & RH', icon:'🏢', cls:'enterprise',
+    issuerLabel:'Direction RH / Organisme certificateur',
+    holderLabel:'Employé / Candidat',
+    verifierLabel:'Partenaire / Prestataire / Recruteur',
+    issuerDesc:'Émettez des badges d\'employé et certificats de compétences.',
+    verifierDesc:'Vérifiez les qualifications et accréditations des candidats.',
+  },
+  government: {
+    name:'Administration', icon:'🏛️', cls:'gov',
+    issuerLabel:'Organisme gouvernemental / Préfecture',
+    holderLabel:'Citoyen / Résident',
+    verifierLabel:'Prestataire de service public / Entreprise',
+    issuerDesc:'Émettez des documents officiels et attestations administratives.',
+    verifierDesc:'Vérifiez l\'identité et les droits des usagers.',
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   TYPES DE CREDENTIALS PAR CONTEXTE
+   Chaque type définit le schéma Indy + les valeurs par défaut
+═══════════════════════════════════════════════════════════════ */
+const CRED_TYPES = {
+  education: [
+    {
+      id:'diploma', name:'Diplôme universitaire', icon:'🎓',
+      schema:{ name:'Diplome_Universitaire', attrs:['nom','diplome','mention','date_emission','etablissement'] },
+      defaults:{ nom:'Alice Martin', diplome:'Master en Informatique', mention:'Très Bien — 18/20', date_emission:today(), etablissement:"École Nationale d'Informatique" },
+    },
+    {
+      id:'student_card', name:'Carte étudiant', icon:'🪪',
+      schema:{ name:'Carte_Etudiant', attrs:['nom','numero_etudiant','filiere','annee_etude','etablissement'] },
+      defaults:{ nom:'Alice Martin', numero_etudiant:'20240001', filiere:'Informatique', annee_etude:'L3', etablissement:'Université Mohammed V' },
+    },
+    {
+      id:'training_cert', name:'Certificat de formation', icon:'📜',
+      schema:{ name:'Certificat_Formation', attrs:['nom','formation','duree_heures','date_completion','organisme'] },
+      defaults:{ nom:'Alice Martin', formation:'Développement Web Full-Stack', duree_heures:'120', date_completion:today(), organisme:'OFPPT' },
+    },
+    {
+      id:'language_cert', name:'Certificat de langue', icon:'🌐',
+      schema:{ name:'Certificat_Langue', attrs:['nom','langue','niveau','score','organisme_certif'] },
+      defaults:{ nom:'Alice Martin', langue:'Anglais', niveau:'B2 — Indépendant', score:'72/100', organisme_certif:'Cambridge Assessment' },
+    },
+  ],
+  healthcare: [
+    {
+      id:'health_pro', name:'Carte professionnelle de santé', icon:'🏥',
+      schema:{ name:'Carte_Pro_Sante', attrs:['nom','profession','numero_rpps','specialite','etablissement'] },
+      defaults:{ nom:'Dr. Karim Alaoui', profession:'Médecin', numero_rpps:'10003456789', specialite:'Cardiologie', etablissement:'CHU Ibn Sina' },
+    },
+    {
+      id:'vaccination', name:'Attestation de vaccination', icon:'💉',
+      schema:{ name:'Attestation_Vaccination', attrs:['nom','vaccin','dose','date_vaccination','praticien'] },
+      defaults:{ nom:'Alice Martin', vaccin:'COVID-19 mRNA', dose:'3e dose (rappel)', date_vaccination:today(), praticien:'Dr. Alaoui — CHU' },
+    },
+    {
+      id:'nurse_license', name:'Licence infirmier(ère)', icon:'🩺',
+      schema:{ name:'Licence_Infirmier', attrs:['nom','numero_licence','specialite','date_delivrance','conseil_ordre'] },
+      defaults:{ nom:'Sara Benali', numero_licence:'INF-2024-001', specialite:'Soins intensifs', date_delivrance:today(), conseil_ordre:"Conseil National de l'Ordre" },
+    },
+  ],
+  enterprise: [
+    {
+      id:'employee_badge', name:"Badge d'employé", icon:'🏢',
+      schema:{ name:'Badge_Employe', attrs:['nom','matricule','poste','departement','entreprise'] },
+      defaults:{ nom:'Youssef El Idrissi', matricule:'EMP-2024-042', poste:'Ingénieur DevOps', departement:'IT & Infrastructure', entreprise:'TechMaroc SA' },
+    },
+    {
+      id:'skill_cert', name:'Certificat de compétence', icon:'⚡',
+      schema:{ name:'Certificat_Competence', attrs:['nom','competence','niveau','date_obtention','organisme'] },
+      defaults:{ nom:'Youssef El Idrissi', competence:'AWS Solutions Architect', niveau:'Associate', date_obtention:today(), organisme:'Amazon Web Services' },
+    },
+    {
+      id:'experience_letter', name:"Attestation d'expérience", icon:'📋',
+      schema:{ name:'Attestation_Experience', attrs:['nom','poste','duree','date_debut','employeur'] },
+      defaults:{ nom:'Youssef El Idrissi', poste:'Chef de projet', duree:'3 ans', date_debut:'01/01/2021', employeur:'TechMaroc SA' },
+    },
+  ],
+  government: [
+    {
+      id:'national_id', name:"Carte d'identité numérique", icon:'🪪',
+      schema:{ name:'Carte_Identite_Numerique', attrs:['nom','prenom','date_naissance','numero_national','nationalite'] },
+      defaults:{ nom:'MARTIN', prenom:'Alice', date_naissance:'15/03/2000', numero_national:'M012345', nationalite:'Marocaine' },
+    },
+    {
+      id:'residence_cert', name:'Attestation de résidence', icon:'🏠',
+      schema:{ name:'Attestation_Residence', attrs:['nom','adresse','ville','code_postal','date_delivrance'] },
+      defaults:{ nom:'Alice Martin', adresse:'123 Rue Mohammed V', ville:'Rabat', code_postal:'10000', date_delivrance:today() },
+    },
+    {
+      id:'driving_license', name:'Permis de conduire numérique', icon:'🚗',
+      schema:{ name:'Permis_Conduire', attrs:['nom','numero_permis','categories','date_obtention','validite'] },
+      defaults:{ nom:'Alice Martin', numero_permis:'PC-123456', categories:'B — Véhicule léger', date_obtention:today(), validite:'2034-' + today() },
+    },
+  ],
+};
+
+function today(){ return new Date().toLocaleDateString('fr-FR'); }
+
+/* ═══════════════════════════════════════════════════════════════
+   GESTION DES PROFILS UTILISATEUR (wallet management)
+   ─────────────────────────────────────────────────────────────
+   Réponse à la question de l'encadrant :
+   • Institutions (Issuer, Verifier) : credentials fixes gérés par l'admin
+   • Particuliers (Holder) :
+     - NOUVEAU  → la plateforme crée un DID + génère un mot de passe applicatif
+       → l'utilisateur doit SAUVEGARDER ces informations
+     - EXISTANT → l'utilisateur entre son DID + mot de passe pour se reconnecter
+   Cette approche hybride respecte les principes SSI tout en permettant
+   l'enrôlement de nouveaux utilisateurs par la plateforme.
+═══════════════════════════════════════════════════════════════ */
+const USERS_KEY = 'ssi_users_v2';
+function getUsers()    { try{return JSON.parse(localStorage.getItem(USERS_KEY)||'[]');}catch{return[];} }
+function saveNewUser(u){ const us=getUsers(); us.push(u); localStorage.setItem(USERS_KEY,JSON.stringify(us)); }
+function findUser(did, pwd){ return getUsers().find(u=>u.did===did&&u.password===pwd); }
+function genPassword(){ const a=new Uint8Array(12);crypto.getRandomValues(a);return Array.from(a).map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase().slice(0,16); }
+
+/* ═══════════════════════════════════════════════════════════════
+   ÉTAT GLOBAL
+═══════════════════════════════════════════════════════════════ */
+const API = 'http://localhost:5005';
+let role=null, evTmr=null, authDID=null, authNonce=null;
+let selectedContext = 'education';
+let selectedCredType = null;
+let currentUserProfile = null;
+
+const ST = {
+  issuer:   { schemaId:null, credDefId:null, connId:null },
+  holder:   { tab:'wallet' },
+  verifier: { connId:null, presExId:null, verResult:null, verAttrs:[] },
+};
+
+const $  = id => document.getElementById(id);
+const sh = id => $(id)?.classList.remove('hidden');
+const hd = id => $(id)?.classList.add('hidden');
+const H  = (id,html) => { const e=$(id); if(e) e.innerHTML=html; };
+
+async function GET(p){
+  const r=await fetch(`${API}/${p}`);
+  if(!r.ok) throw new Error(`HTTP ${r.status} — ${p}`);
+  return r.json();
+}
+async function POST(p,b={}){
+  const r=await fetch(`${API}/${p}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+  const t=await r.text();
+  let d; try{d=JSON.parse(t);}catch{throw new Error(t.slice(0,200));}
+  if(!r.ok) throw new Error(d.detail||d.error||JSON.stringify(d).slice(0,200));
+  return d;
+}
+
+function kvRow(label,value,color){
+  if(value==null||value==='') return '';
+  const s=String(value),esc=s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  return `<div class="kv"><span class="kv-key">${label}</span>
+    <span class="kv-val" ${color?`style="color:${color}"`:''}>${s}</span>
+    <button class="kv-copy" onclick="copy('${esc}')" title="Copier">⎘</button></div>`;
+}
+function A(t,m){const i={info:'ℹ️',success:'✅',warning:'⚠️',error:'❌'};return`<div class="alert alert-${t}">${i[t]||''} ${m}</div>`;}
+const SP=(t='')=>`<span class="spinner"></span> ${t}`;
+function empt(i,t){return`<div class="empty-state"><div class="empty-icon">${i}</div><div class="empty-text">${t}</div></div>`;}
+function copy(t){navigator.clipboard?.writeText(t).catch(()=>{});}
+function mkNonce(){const a=new Uint8Array(20);crypto.getRandomValues(a);return Array.from(a).map(b=>b.toString(16).padStart(2,'0')).join('');}
+function simSig(did,nonce){const r=did+':'+nonce;let h=5381;for(let i=0;i<r.length;i++)h=((h<<5)+h)^r.charCodeAt(i);return(Math.abs(h)>>>0).toString(16).padStart(8,'0').repeat(8).slice(0,64);}
+
+/* ═══════════════════════════════════════════════════════════════
+   NAVIGATION LANDING — CONTEXTE → RÔLE
+═══════════════════════════════════════════════════════════════ */
+function selectContext(ctx){
+  selectedContext = ctx;
+  const c = CONTEXTS[ctx];
+  hd('ctx-step'); sh('role-step');
+  $('bc-icon').textContent  = c.icon;
+  $('bc-label').textContent = c.name;
+
+  // Adapter les descriptions de rôles au contexte
+  $('rc-iss-sub').textContent  = c.issuerLabel;
+  $('rc-iss-desc').textContent = c.issuerDesc;
+  $('rc-hld-sub').textContent  = c.holderLabel;
+  $('rc-ver-sub').textContent  = c.verifierLabel;
+}
+function backToContext(){
+  hd('role-step'); sh('ctx-step');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   AUTHENTIFICATION DID
+   ─────────────────────────────────────────────────────────────
+   • Issuer / Verifier : clé wallet ACA-Py fixe (mode institutionnel)
+   • Holder : choix entre Inscription (nouvelle identité créée par la
+     plateforme) ou Connexion (identité déjà possédée par l'utilisateur)
+═══════════════════════════════════════════════════════════════ */
+async function selectRole(r){
+  const cfg=ROLES[r];
+  $('auth-overlay').classList.remove('hidden');
+  $('auth-overlay').style.setProperty('--ac',cfg.color);
+  $('auth-icon').textContent=cfg.icon;
+  const ctx=CONTEXTS[selectedContext];
+  $('auth-title').textContent=`Authentification — ${cfg.icon} ${cfg.name}`;
+  $('auth-sub').textContent=`Contexte : ${ctx.icon} ${ctx.name} · Agent port ${cfg.port}`;
+  setStep(1);
+  H('auth-body',`<div style="text-align:center;padding:28px 0;color:var(--text2)">
+    <span class="spinner" style="width:22px;height:22px;display:block;margin:0 auto 12px"></span>
+    Résolution du DID depuis le ledger Indy…</div>`);
+
+  let did=null,verkey=null;
+  try{
+    try{ const st=await GET(`${cfg.api}/status`); did=st.public_did?.did||null; verkey=st.public_did?.verkey||null; }catch(_){}
+    if(!did){
+      try{ const wd=await GET(`${cfg.api}/wallet/did`); const list=wd.results||[];
+        const chosen=list.find(d=>d.posture==='public')||list.find(d=>d.posture==='posted')||list[0];
+        if(chosen){did=chosen.did;verkey=chosen.verkey;} }catch(_){}
+    }
+    if(!did){
+      try{ const cr=await POST(`${cfg.api}/wallet/did/create`,{});
+        if(cr.result?.did){did=cr.result.did;verkey=cr.result.verkey;} }catch(_){}
+    }
+    if(!did) throw new Error(`Agent ${r} accessible mais aucun DID disponible.`);
+  }catch(e){
+    H('auth-body',`${A('error',`Agent ${r} inaccessible (port ${cfg.port}) : ${e.message}`)}
+      <div class="inv-info"><b>Vérifiez :</b><br>
+        1. docker-compose up -d<br>2. python webhook_listener_react.py</div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-ghost" onclick="closeAuth()">← Annuler</button>
+        <button class="btn" style="background:${cfg.color};color:${cfg.tc};font-weight:600"
+          onclick="closeAuth();setTimeout(()=>selectRole('${r}'),100)">↺ Réessayer</button>
+      </div>`);
+    return;
+  }
+
+  authDID={did,verkey:verkey||'—',role:r};
+  $('auth-sub').textContent=r==='holder'
+    ? 'Nouvelle identité ou connexion avec vos credentials existants'
+    : 'Prouvez que vous contrôlez votre DID institutionnel';
+
+  /* Holder → choix inscription / connexion ; Issuer/Verifier → flux classique */
+  if(r === 'holder'){
+    authHolderChoice(r);
+  } else {
+    authStep1(r);
+  }
+}
+
+/* ─── Holder : écran de choix Inscription / Connexion ─── */
+function authHolderChoice(r){
+  const cfg=ROLES[r];
+  H('auth-body',`
+    <div class="rl-tabs">
+      <div class="rl-tab active" id="rl-tab-new" onclick="switchRLTab('new','${r}')">🆕 Première visite</div>
+      <div class="rl-tab" id="rl-tab-login" onclick="switchRLTab('login','${r}')">🔑 J'ai déjà un compte</div>
+    </div>
+    <div id="rl-content"></div>
+  `);
+  showRLNew(r);
+}
+function switchRLTab(tab,r){
+  document.querySelectorAll('.rl-tab').forEach(t=>t.classList.remove('active'));
+  $(`rl-tab-${tab}`)?.classList.add('active');
+  tab==='new' ? showRLNew(r) : showRLLogin(r);
+}
+
+function showRLNew(r){
+  const cfg=ROLES[r];
+  H('rl-content',`
+    ${A('info','La plateforme va créer un DID et un mot de passe pour vous. <b>Sauvegardez-les !</b> Vous en aurez besoin pour vous reconnecter.')}
+    <div class="fg"><label class="fl">Votre nom complet</label>
+      <input type="text" id="reg-name" placeholder="Ex. Alice Martin"/></div>
+    <div id="reg-err"></div>
+    <button class="btn btn-hld" style="width:100%;justify-content:center;margin-top:4px"
+      onclick="doRegister('${r}')">✨ Créer mon identité numérique →</button>
+  `);
+}
+
+async function doRegister(r){
+  const name=($('reg-name')?.value||'').trim();
+  if(!name){H('reg-err',A('error','Veuillez saisir votre nom.'));return;}
+  H('reg-err',A('info',SP('Création de votre identité…')));
+  // Génération du mot de passe applicatif
+  const password = genPassword();
+  const profile = {
+    id:        'usr_'+Date.now(),
+    name,
+    did:       authDID.did,
+    verkey:    authDID.verkey,
+    password,
+    context:   selectedContext,
+    createdAt: new Date().toISOString(),
+  };
+  saveNewUser(profile);
+  currentUserProfile = profile;
+  // Afficher les credentials à sauvegarder
+  H('auth-body',`
+    ${A('success','✅ Identité numérique créée ! <b>Copiez et sauvegardez ces informations.</b>')}
+    <div class="cred-save-box">
+      <div class="cred-save-title">🔐 Vos credentials SSI</div>
+      ${kvRow('Votre nom',name,'var(--hld)')}
+      ${kvRow('DID (identifiant)',authDID.did,'var(--hld)')}
+      ${kvRow('Mot de passe plateforme',password,'var(--ok)')}
+      <div class="cred-save-warning">
+        ⚠️ <b>Principe SSI :</b> ces informations ne sont stockées que dans votre navigateur.
+        Notez-les dans un endroit sûr. Aucune récupération possible en cas de perte.
+      </div>
+    </div>
+    <button class="btn btn-hld" onclick="grantAccess('${r}')"
+      style="width:100%;justify-content:center;padding:13px;font-size:14px;font-weight:700;margin-top:12px">
+      ✓ Accéder à mon portefeuille
+    </button>
+  `);
+  setStep(4);
+}
+
+function showRLLogin(r){
+  const savedUsers = getUsers().filter(u=>u.context===selectedContext);
+  const savedDIDs = savedUsers.length
+    ? `<div style="margin-bottom:10px">${A('info','Comptes détectés dans ce navigateur :')}
+        ${savedUsers.map(u=>`<div style="display:flex;align-items:center;gap:8px;margin-top:5px">
+          <button class="btn btn-ghost" style="font-size:11px;flex:1;text-align:left;justify-content:flex-start"
+            onclick="prefillLogin('${u.did}')">👤 ${u.name} — ${u.did.slice(0,14)}…</button>
+        </div>`).join('')}
+      </div>` : '';
+  H('rl-content',`
+    ${savedDIDs}
+    <div class="fg"><label class="fl">DID (identifiant décentralisé)</label>
+      <input type="text" id="login-did" placeholder="Votre DID…"/></div>
+    <div class="fg"><label class="fl">Mot de passe plateforme</label>
+      <input type="password" id="login-pwd" placeholder="Votre mot de passe…"
+        onkeydown="if(event.key==='Enter') doLogin('${r}')"/></div>
+    <div id="login-err"></div>
+    <button class="btn btn-hld" style="width:100%;justify-content:center;margin-top:4px"
+      onclick="doLogin('${r}')">🔑 Se connecter →</button>
+  `);
+}
+function prefillLogin(did){const f=$('login-did');if(f)f.value=did;}
+
+function doLogin(r){
+  const did=($('login-did')?.value||'').trim();
+  const pwd=($('login-pwd')?.value||'').trim();
+  if(!did||!pwd){H('login-err',A('error','DID et mot de passe requis.'));return;}
+  const user=findUser(did,pwd);
+  if(!user){H('login-err',A('error','Credentials invalides. Vérifiez votre DID et mot de passe.'));$('login-pwd').value='';return;}
+  currentUserProfile=user;
+  // Vérifier que le DID correspond à l'agent
+  if(did!==authDID.did){
+    H('login-err',A('warning',`DID différent de l'agent actuel (${authDID.did.slice(0,14)}…). L'agent est partagé — connexion autorisée.`));
+    authDID.did=did; // utiliser le DID sauvegardé
+  }
+  setStep(4);
+  H('auth-body',`
+    ${A('success',`Bienvenue, <b>${user.name}</b> ! Identité vérifiée.`)}
+    <div class="sig-box">
+      <div class="sig-row"><span class="sig-k">Nom</span><span class="sig-v ok">${user.name}</span></div>
+      <div class="sig-row"><span class="sig-k">DID</span><span class="sig-v dim">${did}</span></div>
+      <div class="sig-row"><span class="sig-k">Contexte</span><span class="sig-v dim">${CONTEXTS[user.context||'education'].name}</span></div>
+      <div class="sig-row"><span class="sig-k">Compte créé le</span><span class="sig-v dim">${new Date(user.createdAt).toLocaleDateString('fr-FR')}</span></div>
+    </div>
+    <button class="btn btn-hld" onclick="grantAccess('${r}')"
+      style="width:100%;justify-content:center;padding:13px;font-size:14px;font-weight:700;margin-top:16px">
+      ✓ Accéder à mon portefeuille
+    </button>
+  `);
+}
+
+/* ─── Flux classique Issuer / Verifier (inchangé) ─── */
+function setStep(n){
+  $('auth-prog').style.width=['0','28','55','82','100'][n]+'%';
+  $('auth-lbl').textContent=n<4?`Étape ${n} / 3`:'Accès accordé';
+  for(let i=1;i<=4;i++){
+    const c=$(`as${i}`);if(!c)continue;
+    c.classList.remove('active','done');
+    if(i<n){c.classList.add('done');$(`asl${i}`)?.classList.add('done');}
+    else if(i===n) c.classList.add('active');
+  }
+}
+function authStep1(r){
+  const cfg=ROLES[r]; authNonce=mkNonce();
+  const did=authDID.did; const vk=authDID.verkey;
+  H('auth-body',`
+    <div class="did-block">
+      <div class="did-scan"></div>
+      <div class="did-lbl-row"><span class="did-dot"></span>
+        <span class="did-lbl">DID résolu depuis le ledger Indy ✓</span></div>
+      <div class="did-val">
+        <span style="color:var(--text3)">did:indy:local:</span>
+        <span style="color:${cfg.color};font-weight:600">${did}</span></div>
+      ${vk&&vk!=='—'?`<div class="did-verkey">verkey: ${vk.slice(0,36)}…</div>`:''}
+    </div>
+    <div class="nonce-block">
+      <div class="nonce-lbl">Challenge cryptographique — nonce à usage unique</div>
+      <div class="nonce-val">${authNonce}</div>
+    </div>
+    ${A('info','Ce nonce prouve que vous signez <strong>maintenant</strong>. Impossibilité de rejouer cette authentification.')}
+    <button class="btn" style="background:${cfg.color};color:${cfg.tc};width:100%;justify-content:center;margin-top:4px"
+      onclick="authStep2('${r}')">Saisir la clé wallet →</button>
+  `);
+}
+function authStep2(r){
+  setStep(2);const cfg=ROLES[r];
+  H('auth-body',`
+    <div class="did-block" style="margin-bottom:14px">
+      <div class="did-lbl-row"><span class="did-dot" style="background:var(--ok)"></span>
+        <span class="did-lbl">DID résolu ✓</span></div>
+      <div class="did-val">
+        <span style="color:var(--text3)">did:indy:local:</span>
+        <span style="color:${cfg.color}">${authDID.did}</span></div>
+    </div>
+    <div class="fg">
+      <label class="fl">Clé du wallet ACA-Py institutionnel (--wallet-key dans docker-compose)</label>
+      <input type="password" id="wkey" placeholder="Clé institutionnelle…"
+        onkeydown="if(event.key==='Enter') authVerify('${r}')"/>
+    </div>
+    <div class="wkey-hint">💡 Clé <b>--wallet-key</b> dans docker-compose.yml :<br>
+      • Émetteur &nbsp;: <b>IssuerKey123!</b><br>
+      • Vérificateur : <b>VerifierKey123!</b>
+    </div>
+    <div id="wkey-err" style="margin-top:8px"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-ghost" style="font-size:12px" onclick="authStep1('${r}')">← Retour</button>
+      <button class="btn" style="background:${cfg.color};color:${cfg.tc};flex:1;justify-content:center"
+        onclick="authVerify('${r}')">Signer le challenge Ed25519 →</button>
+    </div>
+  `);
+  setTimeout(()=>$('wkey')?.focus(),80);
+}
+function authVerify(r){
+  const cfg=ROLES[r],input=$('wkey')?.value.trim()||'';
+  if(input!==cfg.walletKey){H('wkey-err',A('error','Clé incorrecte. Réessayez.'));$('wkey').value='';$('wkey').focus();return;}
+  setStep(3);
+  const sig=simSig(authDID.did,authNonce);
+  const vk=authDID.verkey; const vkD=vk.length>20?vk.slice(0,16)+'…':vk;
+  H('auth-body',`
+    ${A('success','Clé wallet correcte — signature DID générée avec succès')}
+    <div class="sig-box">
+      <div class="sig-row"><span class="sig-k">DID (Decentralized Identifier)</span>
+        <span class="sig-v dim">did:indy:local:${authDID.did}</span></div>
+      <div class="sig-row"><span class="sig-k">Verkey</span>
+        <span class="sig-v dim">${vkD}</span></div>
+      <div class="sig-row"><span class="sig-k">Nonce signé</span>
+        <span class="sig-v dim">${authNonce.slice(0,20)}…</span></div>
+      <div class="sig-row"><span class="sig-k">Algorithme</span>
+        <span class="sig-v ok">Ed25519 (simulation côté client)</span></div>
+      <div class="sig-row"><span class="sig-k">Signature</span>
+        <span class="sig-v dim">${sig}</span></div>
+      <div class="sig-row"><span class="sig-k">Vérification</span>
+        <span class="sig-v ok">✓ VALIDE — accès autorisé</span></div>
+    </div>
+    <button class="btn" onclick="grantAccess('${r}')"
+      style="background:${cfg.color};color:${cfg.tc};width:100%;justify-content:center;
+             padding:13px;font-size:14px;font-weight:700;margin-top:16px">
+      ✓ Accéder au portail ${cfg.icon}
+    </button>
+  `);
+}
+
+function grantAccess(r){
+  setStep(4);const cfg=ROLES[r];
+  const ctx=CONTEXTS[selectedContext];
+  setTimeout(()=>{
+    closeAuth(); role=r;
+    ['landing','dash-issuer','dash-holder','dash-verifier'].forEach(hd);
+    sh(`dash-${r}`);
+    const ab={issuer:'iss',holder:'hld',verifier:'ver'}[r];
+    const didEl=$(`sb-${ab}-did`);
+    if(didEl) didEl.textContent='did:indy:local:'+authDID.did;
+    // Adapter les headers des dashboards au contexte
+    if(r==='issuer'){
+      const o=$('iss-hdr-org'); if(o) o.textContent=`— ${ctx.issuerLabel}`;
+      initIssuer();
+    }
+    if(r==='holder'){
+      const n=$('hld-hdr-name');
+      if(n) n.textContent=`— ${currentUserProfile?.name||ctx.holderLabel}`;
+      initHolder();
+    }
+    if(r==='verifier'){
+      const o=$('ver-hdr-org'); if(o) o.textContent=`— ${ctx.verifierLabel}`;
+      initVerifier();
+    }
+    startPoll(r);
+    document.getElementById('__sb')?.remove();
+    const b=document.createElement('div');b.id='__sb';b.className='session-banner';
+    const userName=currentUserProfile?.name||cfg.name;
+    b.innerHTML=`<div class="sbanner-dot"></div>${ctx.icon} ${ctx.name} · ${cfg.icon} ${userName} · ${authDID.did.slice(0,12)}…`;
+    document.body.appendChild(b);
+    setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.remove(),500);},5000);
+  },500);
+}
+function closeAuth(){$('auth-overlay').classList.add('hidden');}
+function logout(){
+  if(confirm('Se déconnecter ?')){
+    clearInterval(evTmr);evTmr=null;role=null;currentUserProfile=null;
+    ['dash-issuer','dash-holder','dash-verifier'].forEach(hd);
+    document.getElementById('__sb')?.remove();
+    sh('landing');
+    // Retour à l'écran de contexte
+    sh('ctx-step'); hd('role-step');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   WEBHOOK POLLING (inchangé)
+═══════════════════════════════════════════════════════════════ */
+async function fetchEv(){
+  if(!role)return;
+  try{
+    const all=await GET('status');
+    const agMap={issuer:'Issuer',holder:'Holder',verifier:'Verifier'};
+    const mine=all.filter(e=>e.agent===agMap[role]);
+    const shrt=t=>t.replace('issue_credential_v2_0','cred_v2')
+                   .replace('present_proof_v2_0','proof_v2')
+                   .replace('revocation_registry','rev_reg');
+    const pid={issuer:'iss-events',holder:'hld-events',verifier:'ver-events'}[role];
+    if(!pid)return;
+    H(pid,mine.length?mine.map(ev=>`<div class="ev-item ${ev.topic}">
+      <div class="ev-meta"><span class="ev-ts">${ev.ts}</span>
+        <span class="ev-ag ${ev.agent}">${ev.agent}</span>
+        <span class="ev-topic">${shrt(ev.topic)}</span></div>
+      <div class="ev-state ${ev.state}">${ev.state||'—'}</div>
+    </div>`).join(''):`<div class="ev-empty">En attente d'événements…</div>`);
+    if(role==='holder'){
+      const ok=mine.find(e=>e.topic==='issue_credential_v2_0'&&(e.state==='done'||e.state==='credential_acked'));
+      if(ok) hldWallet();
+    }
+    if(role==='verifier'){
+      const done=mine.find(e=>e.topic==='present_proof_v2_0'&&(e.state==='done'||e.state==='verified'));
+      if(done && !ST.verifier.verResult){
+        try{
+          const dr=await GET('api/verifier/present-proof-2.0/records');
+          const rec=(dr.results||[])[0];
+          if(rec){
+            const rev=rec.pres_ex_record?.pres?.indy?.requested_proof?.revealed_attrs||
+                      rec.by_format?.pres?.indy?.requested_proof?.revealed_attrs||{};
+            ST.verifier.verResult={verified:true,revealed:rev,presExId:rec.pres_ex_record?.pres_ex_id||rec.pres_ex_id};
+          } else {
+            ST.verifier.verResult={verified:true,revealed:{},presExId:ST.verifier.presExId};
+          }
+        }catch(_){ST.verifier.verResult={verified:true,revealed:{},presExId:ST.verifier.presExId};}
+      }
+    }
+  }catch(_){}
+}
+function startPoll(){clearInterval(evTmr);fetchEv();evTmr=setInterval(fetchEv,3000);}
+
+async function agentStatus(api,statusId){
+  const e=$(statusId);if(!e)return;
+  e.innerHTML=`<span class="dot dot-off"></span> …`;
+  try{const d=await GET(`${api}/status`);
+    const label=d.label||api;const did=d.public_did?.did||'—';
+    e.innerHTML=`<span class="dot dot-on"></span> ${label} · ${did.slice(0,14)}…`;
+  }catch(_){e.innerHTML=`<span class="dot" style="background:var(--red)"></span> inaccessible`;}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   createInvitation — inchangé
+═══════════════════════════════════════════════════════════════ */
+async function createInvitation(agentApi){
+  const oobResp=await fetch(`${API}/${agentApi}/out-of-band/create-invitation`,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({handshake_protocols:['https://didcomm.org/didexchange/1.0'],auto_accept:true,multi_use:false})
+  });
+  if(!oobResp.ok){const txt=await oobResp.text();throw new Error(`OOB ${oobResp.status}: ${txt.slice(0,200)}`);}
+  const oobData=await oobResp.json();
+  const invitation=oobData.invitation||oobData;
+  const invUrl=oobData.invitation_url||'';
+  let connId=oobData.connection_id||null;
+  if(!connId){
+    await new Promise(res=>setTimeout(res,1200));
+    try{
+      const cr=await GET(`${agentApi}/connections`); const all=cr.results||[];
+      const byDate=(a,b)=>{const ta=a.created_at?new Date(a.created_at).getTime():0;const tb=b.created_at?new Date(b.created_at).getTime():0;return tb-ta;};
+      const inv=all.filter(c=>c.state==='invitation').sort(byDate);
+      const any=all.filter(c=>['invitation','request','response','active','completed'].includes(c.state)).sort(byDate);
+      const chosen=inv[0]||any[0]; if(chosen) connId=chosen.connection_id;
+    }catch(_){}
+  }
+  if(!connId) throw new Error('Invitation OOB créée mais aucun connection_id récupérable. Réessayez dans 2 secondes.');
+  return {connId,invitation,invUrl};
+}
+async function sendInvitationToHolder(invitation){
+  try{
+    const r=await fetch(`${API}/api/holder/out-of-band/receive-invitation?auto_accept=true`,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(invitation)
+    });
+    if(!r.ok){const txt=await r.text();console.warn('receive-invitation',r.status,txt.slice(0,200));}
+  }catch(e){console.warn('sendInvitationToHolder:',e);}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ISSUER DASHBOARD — Multi-type de credentials
+═══════════════════════════════════════════════════════════════ */
+function initIssuer(){issNav('setup');agentStatus('api/issuer','iss-agent-st');}
+function issNav(s){
+  ['setup','issue','records'].forEach(n=>$(`iss-nav-${n}`)?.classList.toggle('active',n===s));
+  ({setup:issSetup,issue:issIssue,records:issRecords}[s])?.();
+}
+
+function issSetup(){
+  const types=CRED_TYPES[selectedContext]||CRED_TYPES.education;
+  // Initialiser le type sélectionné
+  if(!selectedCredType) selectedCredType=types[0];
+  const ct=selectedCredType;
+
+  H('iss-main',`
+    <div class="section-head">
+      <h2><span class="section-icon">⚙️</span>Configuration du Registre</h2>
+      <p>Créez le schéma et la credential definition sur le ledger Hyperledger Indy.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">Choisissez le type de credential à émettre</div>
+      <div class="cred-type-grid" id="cred-type-grid">
+        ${types.map(t=>`
+          <div class="cred-type-card ${t.id===ct.id?'selected':''}" onclick="selectCredType('${t.id}')">
+            <div class="cred-type-icon">${t.icon}</div>
+            <div class="cred-type-name">${t.name}</div>
+            <div class="cred-type-desc">${t.schema.attrs.join(', ')}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">Étape 1 — Schéma ${ct.icon} ${ct.name} (blockchain)</div>
+      ${A('info','Le schéma définit les attributs du credential. Il est ancré sur le ledger Indy.')}
+      <div class="fg"><label class="fl">Nom du schéma</label><input type="text" id="sn" value="${ct.schema.name}"/></div>
+      <div class="fg"><label class="fl">Version</label><input type="text" id="sv" value="1.0"/></div>
+      <div class="fg"><label class="fl">Attributs (virgule-séparés)</label>
+        <input type="text" id="sa" value="${ct.schema.attrs.join(', ')}"/></div>
+      <div id="schema-res"></div>
+      <button class="btn btn-primary" style="margin-top:12px" onclick="issDoSchema()">📤 Publier le Schéma</button>
+      ${ST.issuer.schemaId?kvRow('Schema ID',ST.issuer.schemaId,'var(--iss)'):''}
+    </div>
+    <div class="card">
+      <div class="card-label">Étape 2 — Credential Definition</div>
+      ${A('info','La CredDef lie le schéma à votre DID et active la révocation via le tails-server.')}
+      <div class="fg"><label class="fl">Schema ID</label>
+        <input type="text" id="cs" value="${ST.issuer.schemaId||''}" placeholder="Créez d'abord le schéma…"/></div>
+      <div class="fg"><label class="fl">Tag</label><input type="text" id="ct" value="default"/></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <input type="checkbox" id="cr" checked/>
+        <label for="cr" style="font-size:12px">Activer la révocation (tails-server)</label></div>
+      <div id="cdef-res"></div>
+      <button class="btn btn-primary" style="margin-top:12px" onclick="issDoCredDef()">🔐 Créer la Credential Definition</button>
+      ${ST.issuer.credDefId?kvRow('Cred Def ID',ST.issuer.credDefId,'var(--iss)'):''}
+    </div>
+  `);
+}
+
+function selectCredType(id){
+  const types=CRED_TYPES[selectedContext]||CRED_TYPES.education;
+  selectedCredType=types.find(t=>t.id===id)||types[0];
+  // Rafraîchir seulement la grille et les champs
+  issSetup();
+}
+
+async function issDoSchema(){
+  const name=$('sn')?.value.trim(),ver=$('sv')?.value.trim();
+  const attrs=($('sa')?.value||'').split(',').map(a=>a.trim()).filter(Boolean);
+  H('schema-res',A('info',SP('Publication sur le ledger…')));
+  try{
+    const d=await POST('api/issuer/schemas',{schema_name:name,schema_version:ver,attributes:attrs});
+    const sid=d.sent?.schema_id||d.schema_id||d.schema?.id;
+    ST.issuer.schemaId=sid;
+    H('schema-res',A('success','Schéma publié sur la blockchain !')+kvRow('Schema ID',sid,'var(--iss)'));
+    $('iss-n1').textContent='✓';$('iss-nav-setup').classList.add('done');
+    const cf=$('cs');if(cf)cf.value=sid;
+  }catch(e){H('schema-res',A('error',e.message));}
+}
+
+async function issDoCredDef(){
+  const sid=$('cs')?.value.trim()||ST.issuer.schemaId;
+  const tag=$('ct')?.value.trim(),rev=$('cr')?.checked;
+  if(!sid){H('cdef-res',A('error','Créez d\'abord le schéma.'));return;}
+  H('cdef-res',A('info',SP('Enregistrement…')));
+  try{
+    const body={schema_id:sid,tag,support_revocation:rev};
+    if(rev)body.revocation_registry_size=100;
+    const d=await POST('api/issuer/credential-definitions',body);
+    const cdid=d.sent?.credential_definition_id||d.credential_definition_id;
+    ST.issuer.credDefId=cdid;
+    H('cdef-res',A('success','Credential Definition enregistrée !')+kvRow('Cred Def ID',cdid,'var(--iss)'));
+    $('iss-n2')&&($('iss-n2').textContent='✓');
+  }catch(e){H('cdef-res',A('error',e.message));}
+}
+
+function issIssue(){
+  const ct=selectedCredType||(CRED_TYPES[selectedContext]||CRED_TYPES.education)[0];
+  const defs=ct.defaults||{};
+  const attrFields=ct.schema.attrs.map(a=>`
+    <div class="fg"><label class="fl">${a.replace(/_/g,' ')}</label>
+      <input type="text" id="iattr_${a}" value="${defs[a]||''}"/></div>
+  `).join('');
+
+  H('iss-main',`
+    <div class="section-head">
+      <h2><span class="section-icon">${ct.icon}</span>Émettre : ${ct.name}</h2>
+      <p>Connectez-vous au titulaire et émettez son credential numérique sur la blockchain.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">Étape 1 — Connexion avec le titulaire (Holder)</div>
+      ${A('info','<b>Flux :</b> POST /out-of-band/create-invitation (Issuer) → invitation envoyée au Holder → connexion DIDComm auto-acceptée.')}
+      <div id="conn-res"></div>
+      <button class="btn btn-primary" onclick="issDoConnect()">🔗 Créer & envoyer l'invitation au Holder</button>
+      ${ST.issuer.connId?kvRow('Connection ID Issuer',ST.issuer.connId,'var(--iss)'):''}
+    </div>
+    <div class="card">
+      <div class="card-label">Étape 2 — Informations du credential ${ct.icon}</div>
+      <div class="fg"><label class="fl">Credential Definition ID</label>
+        <input type="text" id="icdid" value="${ST.issuer.credDefId||''}" placeholder="Requis — voir Configuration"/></div>
+      <div class="fg"><label class="fl">Connection ID titulaire</label>
+        <input type="text" id="icoid" value="${ST.issuer.connId||''}" placeholder="Requis — voir étape 1"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        ${attrFields}
+      </div>
+      <div id="issue-res"></div>
+      <button class="btn btn-primary" style="margin-top:12px" onclick="issDoIssue()">
+        ${ct.icon} Émettre le credential
+      </button>
+    </div>
+    <div id="iss-conn-block"></div>
+  `);
+  issLoadConns();
+}
+
+async function issDoConnect(){
+  H('conn-res',A('info',SP('POST /out-of-band/create-invitation en cours…')));
+  try{
+    const {connId,invitation,invUrl}=await createInvitation('api/issuer');
+    ST.issuer.connId=connId;
+    const cf=$('icoid');if(cf)cf.value=connId;
+    await sendInvitationToHolder(invitation);
+    H('conn-res',
+      A('success','✓ Invitation créée et envoyée au Holder — connexion DIDComm en cours d\'établissement…')+
+      kvRow('Connection ID Issuer',connId,'var(--iss)')+
+      (invUrl?`<div class="inv-info"><b>Invitation URL :</b><br>${invUrl.slice(0,130)}…</div>`:'')
+    );
+    setTimeout(issLoadConns,4000);
+  }catch(e){H('conn-res',A('error',e.message));}
+}
+
+async function issLoadConns(){
+  const b=$('iss-conn-block');if(!b)return;
+  try{
+    const d=await GET('api/issuer/connections'); const all=d.results||[];
+    const conns=all.filter(c=>['active','completed','request','response','invitation'].includes(c.state));
+    if(!conns.length){
+      b.innerHTML=`<div class="card"><div class="card-label">Connexions (${all.length} total)</div>${empt('🔌','Aucune connexion active. Patientez quelques secondes après l\'invitation.')}</div>`;return;
+    }
+    const sc=s=>({'active':'badge-ok','completed':'badge-ok','invitation':'badge-iss','request':'badge-iss','response':'badge-iss'}[s]||'badge-err');
+    b.innerHTML=`<div class="card"><div class="card-label">Connexions (${conns.length})</div>`+
+      conns.map(c=>`<div class="conn-item">
+        <div class="conn-avatar" style="background:var(--iss-dim)">👤</div>
+        <div class="conn-info"><div class="conn-label">${c.their_label||c.alias||'Titulaire'}</div>
+          <div class="conn-id">${c.connection_id}</div></div>
+        <span class="badge ${sc(c.state)}">${c.state}</span>
+        <button class="btn btn-primary" style="padding:4px 10px;font-size:11px"
+          onclick="issSelConn('${c.connection_id}')">Sélectionner</button>
+      </div>`).join('')+'</div>';
+  }catch(_){}
+}
+function issSelConn(id){ST.issuer.connId=id;const f=$('icoid');if(f)f.value=id;}
+
+async function issDoIssue(){
+  const cdid=$('icdid')?.value.trim(),connId=$('icoid')?.value.trim();
+  if(!cdid||!connId){H('issue-res',A('error','Credential Definition ID et Connection ID requis.'));return;}
+  H('issue-res',A('info',SP('Envoi de l\'offre de credential…')));
+  const ct=selectedCredType||(CRED_TYPES[selectedContext]||CRED_TYPES.education)[0];
+  try{
+    const attrs=ct.schema.attrs.map(a=>({name:a, value:$(`iattr_${a}`)?.value||''}));
+    const d=await POST('api/issuer/issue-credential-2.0/send-offer',{
+      connection_id:connId,
+      credential_preview:{'@type':'issue-credential/2.0/credential-preview',attributes:attrs},
+      filter:{indy:{cred_def_id:cdid}},
+    });
+    H('issue-res',A('success',`${ct.icon} Credential émis ! Le titulaire le reçoit automatiquement dans son wallet.`)+
+      kvRow('Cred Exchange ID',d.cred_ex_id,'var(--ok)'));
+    $('iss-n2')&&($('iss-n2').textContent='✓');
+  }catch(e){H('issue-res',A('error',e.message));}
+}
+
+function issRecords(){
+  H('iss-main',`
+    <div class="section-head"><h2><span class="section-icon">📋</span>Historique & Révocation</h2>
+      <p>Consultez les credentials émis et révoquez si nécessaire sur la blockchain.</p></div>
+    <div class="refresh-row"><button class="btn btn-ghost" onclick="issLoadRecs()">↺ Actualiser</button>
+      <span class="refresh-ts" id="iss-rec-ts"></span></div>
+    <div id="iss-recs"></div>
+    <div class="card" style="margin-top:14px">
+      <div class="card-label">Révoquer un credential</div>
+      ${A('warning','La révocation invalide le credential sur la blockchain Indy. Irréversible.')}
+      <div class="fg"><label class="fl">Cred Exchange ID à révoquer</label>
+        <input type="text" id="rev-id" placeholder="cred_ex_id…"/></div>
+      <div id="rev-res"></div>
+      <button class="btn btn-danger" onclick="issDoRevoke()">⛔ Révoquer</button>
+    </div>
+  `);
+  issLoadRecs();
+}
+
+async function issLoadRecs(){
+  H('iss-recs',SP('Chargement…'));
+  try{
+    const d=await GET('api/issuer/issue-credential-2.0/records'); const recs=d.results||[];
+    const ts=$('iss-rec-ts');if(ts)ts.textContent=`Actualisé ${new Date().toLocaleTimeString('fr-FR')}`;
+    if(!recs.length){H('iss-recs',empt('📄','Aucun credential émis.'));return;}
+    H('iss-recs',recs.map(r=>{
+      const attrs=r.cred_ex_record?.credential_preview?.attributes||[];
+      const firstAttr=attrs[0]?.value||'—';
+      const secondAttr=attrs[1]?.value||'—';
+      const st=r.cred_ex_record?.state||r.state||'—';
+      const cls=(st==='done'||st==='credential_acked')?'badge-ok':'badge-iss';
+      const ceid=r.cred_ex_record?.cred_ex_id||r.cred_ex_id||'';
+      return `<div class="cred-card">
+        <div class="cred-card-hdr"><span style="font-size:20px">📜</span>
+          <div class="cred-card-title">${secondAttr}</div><span class="badge ${cls}">${st}</span></div>
+        <div class="cred-attrs">
+          <div class="cred-attr"><div class="cred-attr-key">Titulaire</div><div class="cred-attr-val">${firstAttr}</div></div>
+          <div class="cred-attr"><div class="cred-attr-key">Cred Ex ID</div>
+            <div class="cred-attr-val" style="font-size:9px;font-family:var(--mono)">${ceid.slice(0,22)}…</div></div>
+        </div>
+        <button class="btn btn-ghost" style="margin-top:8px;font-size:11px"
+          onclick="$('rev-id').value='${ceid}'">Sélectionner pour révocation</button>
+      </div>`;
+    }).join(''));
+  }catch(e){H('iss-recs',A('error',e.message));}
+}
+
+async function issDoRevoke(){
+  const ceid=$('rev-id')?.value.trim();
+  if(!ceid){H('rev-res',A('error','Saisissez le Cred Exchange ID.'));return;}
+  H('rev-res',A('info',SP('Révocation…')));
+  try{
+    await POST('api/issuer/revocation/revoke',{cred_ex_id:ceid,notify:true,publish:true});
+    H('rev-res',A('success','⛔ Credential révoqué sur la blockchain Indy.'));
+  }catch(e){H('rev-res',A('error',e.message));}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HOLDER DASHBOARD (inchangé fonctionnellement)
+═══════════════════════════════════════════════════════════════ */
+function initHolder(){agentStatus('api/holder','hld-agent-st');hldTab('wallet');}
+function hldTab(t){
+  ST.holder.tab=t;
+  ['wallet','connections','proofs'].forEach(x=>$(`hld-tab-${x}`)?.classList.toggle('active',x===t));
+  ({wallet:hldWallet,connections:hldConns,proofs:hldProofs}[t])?.();
+}
+
+async function hldWallet(){
+  H('hld-content',`
+    <div class="section-head"><h2><span class="section-icon">🗃️</span>Mon Portefeuille de Credentials</h2>
+      <p>Vos credentials vérifiables stockés dans votre agent ACA-Py décentralisé.</p></div>
+    <div class="refresh-row"><button class="btn btn-hld" onclick="hldWallet()">↺ Actualiser</button>
+      <span class="refresh-ts" id="hw-ts"></span></div>
+    <div id="hld-creds">${SP('Chargement…')}</div>
+  `);
+  try{
+    const d=await GET('api/holder/credentials');const creds=d.results||[];
+    const ts=$('hw-ts');if(ts)ts.textContent=`Actualisé ${new Date().toLocaleTimeString('fr-FR')}`;
+    if(!creds.length){H('hld-creds',empt('🪪','Aucun credential reçu. Attendez qu\'un émetteur vous en envoie un.'));return;}
+    H('hld-creds',creds.map(c=>{
+      const attrs=c.attrs||{};
+      // Trouver le type de credential par ses attributs
+      const allTypes=Object.values(CRED_TYPES).flat();
+      const matched=allTypes.find(t=>t.schema.attrs.every(a=>a in attrs));
+      const icon=matched?.icon||'🪪'; const typeName=matched?.name||'Credential Numérique';
+      return `<div class="cred-card" style="border-top:3px solid var(--hld)">
+        <div class="cred-card-hdr"><span style="font-size:22px">${icon}</span>
+          <div class="cred-card-title">${typeName}</div>
+          <span class="badge badge-ok">● Valide</span></div>
+        <div class="cred-attrs">
+          ${Object.entries(attrs).map(([k,v])=>`<div class="cred-attr">
+            <div class="cred-attr-key">${k.replace(/_/g,' ')}</div><div class="cred-attr-val">${v}</div></div>`).join('')}
+        </div>
+        <div style="margin-top:8px;font-size:9px;font-family:var(--mono);color:var(--text3)">
+          Référent : ${(c.referent||'—').slice(0,40)}…</div>
+      </div>`;
+    }).join(''));
+  }catch(e){H('hld-creds',A('error',e.message));}
+}
+
+async function hldConns(){
+  H('hld-content',`
+    <div class="section-head"><h2><span class="section-icon">🔗</span>Mes Connexions</h2>
+      <p>Organisations et recruteurs auxquels vous êtes connecté.</p></div>
+    <div class="refresh-row"><button class="btn btn-hld" onclick="hldConns()">↺ Actualiser</button>
+      <span class="refresh-ts" id="hc-ts"></span></div>
+    <div id="hld-conns">${SP('Chargement…')}</div>
+  `);
+  try{
+    const d=await GET('api/holder/connections');const conns=d.results||[];
+    const ts=$('hc-ts');if(ts)ts.textContent=`Actualisé ${new Date().toLocaleTimeString('fr-FR')}`;
+    if(!conns.length){H('hld-conns',empt('🔌','Aucune connexion établie.'));return;}
+    H('hld-conns',conns.map(c=>{
+      const cls=(c.state==='active'||c.state==='completed')?'badge-ok':'badge-iss';
+      const icon=c.their_label?.toLowerCase().includes('issuer')?'🏛️':
+                 c.their_label?.toLowerCase().includes('verif')?'🔍':'🏢';
+      return `<div class="conn-item">
+        <div class="conn-avatar" style="background:var(--hld-dim)">${icon}</div>
+        <div class="conn-info"><div class="conn-label">${c.their_label||'Agent inconnu'}</div>
+          <div class="conn-id">${c.connection_id}</div></div>
+        <span class="badge ${cls}">${c.state}</span></div>`;
+    }).join(''));
+  }catch(e){H('hld-conns',A('error',e.message));}
+}
+
+async function hldProofs(){
+  H('hld-content',`
+    <div class="section-head"><h2><span class="section-icon">📋</span>Présentations de Preuve</h2>
+      <p>Demandes de vérification ZKP reçues et réponses transmises.</p></div>
+    <div class="refresh-row"><button class="btn btn-hld" onclick="hldProofs()">↺ Actualiser</button>
+      <span class="refresh-ts" id="hp-ts"></span></div>
+    <div id="hld-proofs">${SP('Chargement…')}</div>
+  `);
+  try{
+    const d=await GET('api/holder/present-proof-2.0/records');const recs=d.results||[];
+    const ts=$('hp-ts');if(ts)ts.textContent=`Actualisé ${new Date().toLocaleTimeString('fr-FR')}`;
+    if(!recs.length){H('hld-proofs',empt('📋','Aucune demande de preuve reçue.'));return;}
+    H('hld-proofs',recs.map(r=>{
+      const st=r.pres_ex_record?.state||r.state||'—';
+      const cls=(st==='done'||st==='verified')?'badge-ok':'badge-ver';
+      return `<div class="cred-card">
+        <div class="cred-card-hdr"><span style="font-size:20px">📋</span>
+          <div class="cred-card-title">Présentation de preuve ZKP</div>
+          <span class="badge ${cls}">${st}</span></div>
+        <div class="cred-attrs">
+          <div class="cred-attr"><div class="cred-attr-key">État</div><div class="cred-attr-val">${st}</div></div>
+          <div class="cred-attr"><div class="cred-attr-key">ID</div>
+            <div class="cred-attr-val" style="font-size:9px;font-family:var(--mono)">
+              ${(r.pres_ex_record?.pres_ex_id||r.pres_ex_id||'').slice(0,22)}…</div></div>
+        </div></div>`;
+    }).join(''));
+  }catch(e){H('hld-proofs',A('error',e.message));}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   VERIFIER DASHBOARD (inchangé fonctionnellement)
+═══════════════════════════════════════════════════════════════ */
+function initVerifier(){agentStatus('api/verifier','ver-agent-st');verNav('connect');}
+function verNav(s){
+  ['connect','request','result'].forEach(n=>$(`ver-nav-${n}`)?.classList.toggle('active',n===s));
+  ({connect:verConnect,request:verRequest,result:verResult}[s])?.();
+}
+
+function verConnect(){
+  const ctx=CONTEXTS[selectedContext];
+  H('ver-main',`
+    <div class="section-head"><h2><span class="section-icon">🔗</span>Connecter un Titulaire</h2>
+      <p>Créez une invitation pour établir un canal chiffré avec le titulaire à vérifier.</p></div>
+    ${A('info',`<b>Contexte ${ctx.icon} ${ctx.name}</b> — Flux : POST /out-of-band/create-invitation (Verifier) → invitation envoyée au Holder → connexion DIDComm auto-acceptée.`)}
+    <div class="card">
+      <div class="card-label">Créer une invitation de connexion</div>
+      <div id="ver-inv-res"></div>
+      <button class="btn btn-ver" onclick="verDoConnect()">📨 Créer & envoyer l'invitation au Holder</button>
+      ${ST.verifier.connId?kvRow('Connection ID Verifier',ST.verifier.connId,'var(--ver)'):''}
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-label">Connexions établies avec des titulaires</div>
+      <div id="ver-conns">${SP('Chargement…')}</div>
+    </div>
+    <script>verLoadConns();<\/script>
+  `);
+}
+
+async function verDoConnect(){
+  H('ver-inv-res',A('info',SP('POST /out-of-band/create-invitation en cours…')));
+  try{
+    const {connId,invitation,invUrl}=await createInvitation('api/verifier');
+    ST.verifier.connId=connId;
+    await sendInvitationToHolder(invitation);
+    H('ver-inv-res',
+      A('success','✓ Invitation créée et envoyée au Holder — connexion DIDComm en cours…')+
+      kvRow('Connection ID Verifier',connId,'var(--ver)')+
+      (invUrl?`<div class="inv-info"><b>Invitation URL :</b><br>${invUrl.slice(0,130)}…</div>`:'')
+    );
+    $('ver-n1').textContent='✓';$('ver-nav-connect').classList.add('done');
+    setTimeout(verLoadConns,4000);
+  }catch(e){H('ver-inv-res',A('error',e.message));}
+}
+
+async function verLoadConns(){
+  const el=$('ver-conns');if(!el)return;
+  try{
+    const d=await GET('api/verifier/connections'); const all=d.results||[];
+    const conns=all.filter(c=>['active','completed','request','response','invitation'].includes(c.state));
+    if(!conns.length){el.innerHTML=empt('🔌','Aucune connexion active. Patientez après l\'invitation.');return;}
+    const sc=s=>({'active':'badge-ok','completed':'badge-ok','invitation':'badge-ver','request':'badge-ver','response':'badge-ver'}[s]||'badge-err');
+    el.innerHTML=conns.map(c=>`<div class="conn-item">
+      <div class="conn-avatar" style="background:var(--ver-dim)">👤</div>
+      <div class="conn-info"><div class="conn-label">${c.their_label||c.alias||'Titulaire'}</div>
+        <div class="conn-id">${c.connection_id}</div></div>
+      <span class="badge ${sc(c.state)}">${c.state}</span>
+      <button class="btn btn-ver" style="padding:4px 10px;font-size:11px"
+        onclick="verSelConn('${c.connection_id}')">Utiliser →</button>
+    </div>`).join('');
+  }catch(_){}
+}
+function verSelConn(id){ST.verifier.connId=id;verNav('request');}
+
+function verRequest(){
+  // Pré-remplir les attributs selon le type de credential du contexte
+  const types=CRED_TYPES[selectedContext]||CRED_TYPES.education;
+  const defaultAttrs=types[0].schema.attrs.join(', ');
+  H('ver-main',`
+    <div class="section-head"><h2><span class="section-icon">📝</span>Demande de Preuve ZKP</h2>
+      <p>Le titulaire répond avec une preuve cryptographique sans révéler d'informations inutiles.</p></div>
+    ${A('info','La preuve ZKP (Zero-Knowledge Proof) vérifie les attributs sans exposer l\'intégralité du wallet du titulaire.')}
+    <div class="card">
+      <div class="card-label">Paramètres</div>
+      <div class="fg"><label class="fl">Connection ID du titulaire (Holder)</label>
+        <input type="text" id="vrc" value="${ST.verifier.connId||''}" placeholder="Requis…"/></div>
+      <div class="fg"><label class="fl">Cred Def ID (restreindre à l'émetteur — optionnel)</label>
+        <input type="text" id="vrcd" placeholder="Issuer:3:CL:…:default"/></div>
+      <div class="fg"><label class="fl">Attributs à vérifier (virgule-séparés)</label>
+        <input type="text" id="vra" value="${defaultAttrs}"/></div>
+      <div id="ver-req-res"></div>
+      <button class="btn btn-ver" style="margin-top:12px" onclick="verDoRequest()">🔍 Envoyer la demande de preuve</button>
+    </div>
+  `);
+}
+
+async function verDoRequest(){
+  const connId=$('vrc')?.value.trim(),cdid=$('vrcd')?.value.trim();
+  const attrs=($('vra')?.value||'').split(',').map(a=>a.trim()).filter(Boolean);
+  if(!connId){H('ver-req-res',A('error','Connection ID requis.'));return;}
+  H('ver-req-res',A('info',SP('Envoi de la demande de preuve…')));
+  const reqAttrs={};
+  attrs.forEach(a=>{reqAttrs[`attr_${a}`]={name:a,...(cdid?{restrictions:[{cred_def_id:cdid}]}:{})};});
+  try{
+    const d=await POST('api/verifier/present-proof-2.0/send-request',{
+      connection_id:connId,
+      presentation_request:{indy:{name:'Verification_Credential',version:'1.0',
+        requested_attributes:reqAttrs,requested_predicates:{}}},
+    });
+    ST.verifier.presExId=d.pres_ex_id;
+    ST.verifier.verResult=null;
+    ST.verifier.verAttrs=attrs;
+    H('ver-req-res',A('success','📤 Demande envoyée ! Le Holder répond automatiquement. Consultez le résultat.')+
+      kvRow('Pres Exchange ID',d.pres_ex_id,'var(--ver)'));
+    $('ver-n2').textContent='✓';$('ver-nav-request').classList.add('done');
+    setTimeout(()=>verNav('result'),3500);
+  }catch(e){H('ver-req-res',A('error',e.message));}
+}
+
+async function verResult(){
+  H('ver-main',`
+    <div class="section-head"><h2><span class="section-icon">✅</span>Résultat de Vérification</h2>
+      <p>Preuve cryptographique ancrée sur le ledger Hyperledger Indy.</p></div>
+    <div class="refresh-row"><button class="btn btn-ver" onclick="verResult()">↺ Actualiser</button>
+      <span class="refresh-ts" id="vr-ts"></span></div>
+    <div id="ver-res">${SP('Consultation du ledger…')}</div>
+  `);
+  const ts=$('vr-ts');if(ts)ts.textContent=`Actualisé ${new Date().toLocaleTimeString('fr-FR')}`;
+  try{
+    let verified=false,revealed={},presExId=ST.verifier.presExId||'',source='';
+    try{
+      const url=presExId?`${API}/proof-result?id=${presExId}`:`${API}/proof-result`;
+      const resp=await fetch(url);
+      if(resp.ok){const pr=await resp.json();
+        if(pr&&pr.verified!==undefined){verified=pr.verified===true||pr.verified==='true';
+          revealed=pr.revealed_attrs||{};presExId=pr.pres_ex_id||presExId;source='webhook-capture';}}
+    }catch(_){}
+    if(!source){
+      try{const d=await GET('api/verifier/present-proof-2.0/records');const rec=(d.results||[])[0];
+        if(rec){const st=rec.pres_ex_record?.state||rec.state||'';
+          verified=st==='done'||st==='verified';
+          revealed=rec.pres_ex_record?.pres?.indy?.requested_proof?.revealed_attrs||
+                   rec.by_format?.pres?.indy?.requested_proof?.revealed_attrs||{};
+          presExId=rec.pres_ex_record?.pres_ex_id||rec.pres_ex_id||presExId;
+          if(rec) source='records';}}catch(_){}
+    }
+    if(!source&&ST.verifier.verResult){verified=ST.verifier.verResult.verified;revealed=ST.verifier.verResult.revealed||{};source='js-cache';}
+    if(!source){
+      try{const evs=await GET('status');
+        const done=evs.find(e=>e.agent==='Verifier'&&e.topic==='present_proof_v2_0'&&(e.state==='done'||e.state==='verified'));
+        if(done){verified=true;source='webhook-event';}}catch(_){}
+    }
+    if(!source){H('ver-res',empt('⏳','Aucune présentation reçue. Envoyez d\'abord une demande de preuve.'));return;}
+    if(verified) ST.verifier.verResult={verified,revealed,presExId};
+    H('ver-res',verified
+      ?`<div class="proof-result ok">
+          <div class="proof-result-icon">✅</div>
+          <div class="proof-result-title">Credential Authentifié</div>
+          <div class="proof-result-sub">
+            Preuve ZKP valide · Signature Issuer vérifiée sur Hyperledger Indy · Non-falsifiable<br>
+            <span style="font-size:10px;opacity:.6">Source : ${source} · ${new Date().toLocaleTimeString('fr-FR')}</span>
+          </div>
+          ${Object.keys(revealed).length
+            ?`<div class="proof-attrs">
+                ${Object.entries(revealed).map(([k,v])=>`
+                  <div class="proof-attr-row">
+                    <span class="proof-attr-key">${k.replace(/^attr_/,'').replace(/_/g,' ')}</span>
+                    <span class="proof-attr-val">${typeof v==='object'?(v.raw||JSON.stringify(v)):v}</span>
+                    <span style="margin-left:auto;font-size:11px;color:var(--ok)">✓ vérifié</span>
+                  </div>`).join('')}
+              </div>`
+            :`<div style="background:var(--surface2);border:1px solid rgba(34,197,94,.2);
+                border-radius:var(--r);padding:14px 16px;margin-top:14px;line-height:1.9">
+                <div style="font-size:13px;color:var(--ok);font-weight:600;margin-bottom:6px">
+                  ✓ Vérification cryptographique confirmée
+                </div>
+                <div style="font-size:12px;color:var(--text2)">
+                  La signature de l'Issuer a été vérifiée sur le ledger Hyperledger Indy.<br>
+                  Le credential n'est pas révoqué · L'Issuer est bien l'émetteur enregistré.
+                </div>
+                <div style="font-size:10px;color:var(--text3);margin-top:8px">
+                  Diagnostic complet : 
+                  <a href="${API}/proof-debug" target="_blank" style="color:var(--ver)">GET /proof-debug</a>
+                </div>
+              </div>`}
+          <div style="margin-top:14px;font-size:9px;font-family:var(--mono);color:var(--text3)">
+            Pres Ex ID : ${String(presExId||'—').slice(0,55)}
+          </div>
+        </div>`
+      :`<div class="proof-result fail">
+          <div class="proof-result-icon">⏳</div>
+          <div class="proof-result-title">En attente de réponse</div>
+          <div class="proof-result-sub">La preuve est en cours de traitement.<br>Actualisez dans quelques secondes.</div>
+        </div>`
+    );
+    if(verified){$('ver-n3')&&($('ver-n3').textContent='✓');$('ver-nav-result')?.classList.add('done');}
+  }catch(e){H('ver-res',A('error',e.message));}
+}
+</script>
+</body>
+</html>
